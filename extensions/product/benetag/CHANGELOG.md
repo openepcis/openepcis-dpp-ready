@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
 Completes the vocabulary for the next release (planned as 0.16.0). Everything is additive: no
 published term changes its `@id`, `@type` or `@container`, and stored wire values stay as they are.
 
