@@ -13,8 +13,26 @@
     "AuthProfile": "benetag:AuthProfile",
     "AuthScheme": "benetag:AuthScheme",
     "AuthStatus": "benetag:AuthStatus",
+    "Binding": "benetag:Binding",
+    "BindingMode": "benetag:BindingMode",
+    "Carrier": "benetag:Carrier",
+    "CarrierKind": "benetag:CarrierKind",
+    "ChipModel": "benetag:ChipModel",
+    "Diversification": "benetag:Diversification",
+    "KeyRecord": "benetag:KeyRecord",
     "MacInput": "benetag:MacInput",
+    "NfcForumType": "benetag:NfcForumType",
+    "PossessionProof": "benetag:PossessionProof",
+    "SecurityLevel": "benetag:SecurityLevel",
+    "ServiceProfile": "benetag:ServiceProfile",
+    "TamperState": "benetag:TamperState",
+    "TamperSupport": "benetag:TamperSupport",
+    "Tap": "benetag:Tap",
     "Verification": "benetag:Verification",
+    "accountRef": {
+      "@id": "benetag:accountRef",
+      "@type": "xsd:string"
+    },
     "authProfile": {
       "@id": "benetag:authProfile",
       "@type": "@id"
@@ -28,6 +46,7 @@
         "Replay": "benetag:Replay",
         "UidMismatch": "benetag:UidMismatch",
         "UnknownCarrier": "benetag:UnknownCarrier",
+        "VerificationUnavailable": "benetag:VerificationUnavailable",
         "Verified": "benetag:Verified"
       }
     },
@@ -39,12 +58,20 @@
       "@id": "benetag:carrierType",
       "@type": "xsd:string"
     },
+    "deviceID": {
+      "@id": "benetag:deviceID",
+      "@type": "xsd:anyURI"
+    },
     "diversification": {
       "@id": "benetag:diversification",
       "@type": "xsd:string"
     },
     "encParam": {
       "@id": "benetag:encParam",
+      "@type": "xsd:string"
+    },
+    "itemState": {
+      "@id": "benetag:itemState",
       "@type": "xsd:string"
     },
     "keyRef": {
@@ -63,6 +90,15 @@
       "@id": "benetag:macParam",
       "@type": "xsd:string"
     },
+    "nfcForumType": {
+      "@id": "benetag:nfcForumType",
+      "@type": "@vocab",
+      "@context": {
+        "NfcForumType2": "benetag:NfcForumType2",
+        "NfcForumType4": "benetag:NfcForumType4",
+        "NfcForumType5": "benetag:NfcForumType5"
+      }
+    },
     "piccEncrypted": {
       "@id": "benetag:piccEncrypted",
       "@type": "xsd:boolean"
@@ -71,15 +107,32 @@
       "@id": "benetag:piccParam",
       "@type": "xsd:string"
     },
+    "reachableSecurityLevel": {
+      "@id": "benetag:reachableSecurityLevel",
+      "@type": "@vocab",
+      "@context": {
+        "SecurityLevelDynamicMac": "benetag:SecurityLevelDynamicMac",
+        "SecurityLevelGenuineChip": "benetag:SecurityLevelGenuineChip",
+        "SecurityLevelLinked": "benetag:SecurityLevelLinked"
+      }
+    },
     "readCounter": {
       "@id": "benetag:readCounter",
       "@type": "xsd:nonNegativeInteger"
+    },
+    "recordedAs": {
+      "@id": "benetag:recordedAs",
+      "@type": "xsd:anyURI"
     },
     "scheme": {
       "@id": "benetag:scheme",
       "@type": "@vocab",
       "@context": {
+        "IcodeDnaTam1": "benetag:IcodeDnaTam1",
+        "NdefLink": "benetag:NdefLink",
+        "Ntag22xSun": "benetag:Ntag22xSun",
         "Ntag424Sdm": "benetag:Ntag424Sdm",
+        "OriginalitySignature": "benetag:OriginalitySignature",
         "QrSigned": "benetag:QrSigned",
         "RainIso29167": "benetag:RainIso29167"
       }
@@ -92,8 +145,45 @@
       "@id": "benetag:sdmMetaReadKey",
       "@type": "xsd:string"
     },
+    "securityLevel": {
+      "@id": "benetag:securityLevel",
+      "@type": "xsd:string"
+    },
+    "tag": {
+      "@id": "benetag:tag",
+      "@type": "xsd:anyURI"
+    },
+    "tamperStatus": {
+      "@id": "benetag:tamperStatus",
+      "@type": "xsd:string"
+    },
+    "tamperSupport": {
+      "@id": "benetag:tamperSupport",
+      "@type": "@vocab",
+      "@context": {
+        "TamperSupportInMac": "benetag:TamperSupportInMac",
+        "TamperSupportNone": "benetag:TamperSupportNone",
+        "TamperSupportUnsigned": "benetag:TamperSupportUnsigned"
+      }
+    },
+    "tapDisposition": {
+      "@id": "benetag:tapDisposition",
+      "@type": "xsd:string"
+    },
     "tapId": {
       "@id": "benetag:tapId",
+      "@type": "xsd:anyURI"
+    },
+    "tapVerdict": {
+      "@id": "benetag:tapVerdict",
+      "@type": "@id"
+    },
+    "tappedAt": {
+      "@id": "benetag:tappedAt",
+      "@type": "xsd:dateTime"
+    },
+    "tappedIdentifier": {
+      "@id": "benetag:tappedIdentifier",
       "@type": "xsd:anyURI"
     },
     "uid": {

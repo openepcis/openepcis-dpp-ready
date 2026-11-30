@@ -9,6 +9,8 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
 ### Fixed: EPCIS events with dpp-core-context expand in every processor
 
 `dpp-core-context` gives `gs1:masterDataAvailableFor` a property-scoped context by URL, and that was

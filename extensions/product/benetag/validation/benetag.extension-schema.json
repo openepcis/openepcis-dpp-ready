@@ -5,6 +5,16 @@
   "description": "Permissive capture schema for the https://ref.openepcis.org/extensions/product/benetag/ extension. Declares known terms as optional and allows additional properties, so events that declare GS1-Extensions benetag=https://ref.openepcis.org/extensions/product/benetag/ validate and capture. Generated from the module ontology plus its JSON-LD context; tighten per ontology for field-level validation.",
   "type": "object",
   "properties": {
+    "accountRef": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "A pseudonymous account reference is personal data (GDPR Art. 4(5)); only the owner of the item and the platform need it.",
+      "x-access-level-source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
+    "benetag:accountRef": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "A pseudonymous account reference is personal data (GDPR Art. 4(5)); only the owner of the item and the platform need it.",
+      "x-access-level-source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
     "authProfile": {
       "x-access-level": "Restricted",
       "x-access-level-rationale": "The profile describes the tag's file settings; needed by the verifier, not by the public.",
@@ -45,6 +55,36 @@
       "x-access-level-rationale": "The read counter is a per-item scan history; for an owner with sales data it can become personal data of the buyer.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
+    "recordedAs": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "The eventID leads to the tap record, which is scan history of the item.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:recordedAs": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "The eventID leads to the tap record, which is scan history of the item.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tappedAt": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "When an item was tapped is scan history of the item; the scanner knows it anyway.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:tappedAt": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "When an item was tapped is scan history of the item; the scanner knows it anyway.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tappedIdentifier": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The identifier is the GS1 Digital Link the tag itself emits; the scanner already holds it.",
+      "x-access-level-source": "https://ref.gs1.org/standards/digital-link/"
+    },
+    "benetag:tappedIdentifier": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The identifier is the GS1 Digital Link the tag itself emits; the scanner already holds it.",
+      "x-access-level-source": "https://ref.gs1.org/standards/digital-link/"
+    },
     "boundAt": {
       "x-access-level": "Restricted",
       "x-access-level-rationale": "Binding time is scan history of the item.",
@@ -65,6 +105,16 @@
       "x-access-level-rationale": "The carrier product reveals the security level of the label; operational detail of the owner and its labeller.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
+    "deviceID": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "The acting device (often a person's phone) is operational detail of the labeller and can single out who acted; the owner and the platform need it.",
+      "x-access-level-source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
+    "benetag:deviceID": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "The acting device (often a person's phone) is operational detail of the labeller and can single out who acted; the owner and the platform need it.",
+      "x-access-level-source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
     "diversification": {
       "x-access-level": "Restricted",
       "x-access-level-rationale": "Part of the authentication profile; key-management detail.",
@@ -84,6 +134,16 @@
       "x-access-level": "Restricted",
       "x-access-level-rationale": "Part of the authentication profile.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "itemState": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The item's state selects the links a scanner is sent to (state:<disposition>), e.g. a recall page; the answer reveals it anyway.",
+      "x-access-level-source": "https://ref.gs1.org/standards/resolver/"
+    },
+    "benetag:itemState": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The item's state selects the links a scanner is sent to (state:<disposition>), e.g. a recall page; the answer reveals it anyway.",
+      "x-access-level-source": "https://ref.gs1.org/standards/resolver/"
     },
     "keyRef": {
       "x-access-level": "Restricted",
@@ -115,6 +175,16 @@
       "x-access-level-rationale": "Part of the authentication profile.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
+    "nfcForumType": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Published chip fact from the manufacturer's data sheet.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:nfcForumType": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Published chip fact from the manufacturer's data sheet.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
     "piccParam": {
       "x-access-level": "Restricted",
       "x-access-level-rationale": "Part of the authentication profile.",
@@ -123,6 +193,16 @@
     "benetag:piccParam": {
       "x-access-level": "Restricted",
       "x-access-level-rationale": "Part of the authentication profile.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "reachableSecurityLevel": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Follows from published chip facts; says what any tag of the model can prove at most.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:reachableSecurityLevel": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Follows from published chip facts; says what any tag of the model can prove at most.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     "scheme": {
@@ -159,6 +239,56 @@
       "x-access-level-rationale": "K_SDMMetaRead is a secret key; whoever holds it can forge PICC data. Sealed in the event, readable only by the verifier that holds the wrapping key.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
+    "securityLevel": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The level is part of the answer the scanner receives (verlinkt, echter Chip, verifiziert); it reveals nothing about keys.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:securityLevel": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The level is part of the answer the scanner receives (verlinkt, echter Chip, verifiziert); it reveals nothing about keys.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tag": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "The tag's GIAI carries the chip UID; like the UID it lets a party track the physical carrier across readers.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:tag": {
+      "x-access-level": "Restricted",
+      "x-access-level-rationale": "The tag's GIAI carries the chip UID; like the UID it lets a party track the physical carrier across readers.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tamperStatus": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Whether a seal was opened is part of the answer the scanner receives and what the holder of the item can see on it.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:tamperStatus": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Whether a seal was opened is part of the answer the scanner receives and what the holder of the item can see on it.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tamperSupport": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Published chip fact from the manufacturer's data sheet.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "benetag:tamperSupport": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "Published chip fact from the manufacturer's data sheet.",
+      "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tapDisposition": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The pass/fail of the read restates the verdict, which is Public.",
+      "x-access-level-source": "https://ref.gs1.org/standards/cbv/"
+    },
+    "benetag:tapDisposition": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "The pass/fail of the read restates the verdict, which is Public.",
+      "x-access-level-source": "https://ref.gs1.org/standards/cbv/"
+    },
     "tapId": {
       "x-access-level": "Restricted",
       "x-access-level-rationale": "The tap reference links a business step to a scan; who scanned when is the owner's and the acting party's concern.",
@@ -168,6 +298,16 @@
       "x-access-level": "Restricted",
       "x-access-level-rationale": "The tap reference links a business step to a scan; who scanned when is the owner's and the acting party's concern.",
       "x-access-level-source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    "tapVerdict": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "A link relation in the answer to the scanner; the verdict it points to carries its own tiers per field.",
+      "x-access-level-source": "https://www.rfc-editor.org/rfc/rfc8288"
+    },
+    "benetag:tapVerdict": {
+      "x-access-level": "Public",
+      "x-access-level-rationale": "A link relation in the answer to the scanner; the verdict it points to carries its own tiers per field.",
+      "x-access-level-source": "https://www.rfc-editor.org/rfc/rfc8288"
     },
     "uid": {
       "x-access-level": "Restricted",
