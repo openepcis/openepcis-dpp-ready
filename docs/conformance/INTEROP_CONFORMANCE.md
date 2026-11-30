@@ -28,7 +28,7 @@ the publisher.
 | Catena-X battery pass aspect model (SAMM) | 6.1.0 | `46b4def77a831559bed` | 1 | 1/1 | 0/0 | 0/0 | 0/0 |
 | CIRPASS-2 Battery | 0.3.0 | `c8e584748cb8a9085ad` | 4 | 14/14 | 0/0 | 0/0 | 0/0 |
 | CIRPASS-2 Textile | 2.0.0 | `ff8a429f232771e3b8c` | 1 | 27/27 | 0/0 | 0/0 | 0/0 |
-| GS1 EPCIS / CBV | 2.0.1 | `6f71468231838e424bb` | 1 | 46/46 | 54/54 | 54/54 | 0/0 |
+| GS1 EPCIS / CBV | 2.0.1 | `6f71468231838e424bb` | 1 | 46/46 | 56/56 | 56/56 | 0/0 |
 | EU DPP Registry semantic data artifacts | 1.0.0 | `sha256:46b753cdcdf1` | 17 | 29/29 | 17/17 | 7/13 | 3/4 |
 | DPP Keystone | v3 | `4d9bd0c9b784b366a67` | 1 | 9/9 | 0/0 | 0/0 | 0/0 |
 | UN Transparency Protocol | 0.7.0 | `retrieved 2026-11-12` | 5 | 5/5 | 0/0 | 0/0 | 0/0 |
@@ -387,7 +387,9 @@ the publisher.
 | `extensions/product/benetag/epcis/encoding-giai.jsonld` | openepcis | `document` | valid |  |  |
 | `extensions/product/benetag/epcis/encoding.jsonld` | openepcis | `document` | valid |  |  |
 | `extensions/product/benetag/epcis/inspecting-giai.jsonld` | openepcis | `document` | valid |  |  |
+| `extensions/product/benetag/epcis/inspecting-tamper.jsonld` | openepcis | `document` | valid |  |  |
 | `extensions/product/benetag/epcis/inspecting.jsonld` | openepcis | `document` | valid |  |  |
+| `extensions/product/benetag/epcis/installing.jsonld` | openepcis | `document` | valid |  |  |
 | `extensions/product/benetag/epcis/repairing.jsonld` | openepcis | `document` | valid |  |  |
 | `extensions/product/benetag/epcis/reserving-giai.jsonld` | openepcis | `document` | valid |  |  |
 | `extensions/product/benetag/epcis/reserving.jsonld` | openepcis | `document` | valid |  |  |

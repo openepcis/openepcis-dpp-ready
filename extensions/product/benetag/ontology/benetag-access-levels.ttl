@@ -5,8 +5,11 @@
 # The key fields are locked AuthorizedOnly: they are cryptographic key material
 # and stay sealed in the event besides. The chip binding and the profile are
 # Restricted (the brand owner, its labeller and its verifier), the read counter
-# too (a per-item scan history). The verdict of a scan is Public: it is the
-# answer the scanner receives. Terms not listed default to AuthorizedOnly.
+# too (a per-item scan history), and so is everything that names a scan, a
+# device or an account. The verdict of a scan is Public: it is the answer the
+# scanner receives (status, level, tamper state, the dispositions, the tapped
+# identifier). Chip catalogue facts are Public: they come from data sheets.
+# Terms not listed default to AuthorizedOnly.
 
 @prefix benetag: <https://ref.openepcis.org/extensions/product/benetag/> .
 @prefix oec:     <https://ref.openepcis.org/extensions/common/core/> .
@@ -66,6 +69,21 @@ benetag:tapId oec:defaultAccessLevel oec:Restricted ;
 benetag:boundAt oec:defaultAccessLevel oec:Restricted ;
     oec:accessLevelRationale "Binding time is scan history of the item." ;
     oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:accountRef oec:defaultAccessLevel oec:Restricted ;
+    oec:accessLevelRationale "A pseudonymous account reference is personal data (GDPR Art. 4(5)); only the owner of the item and the platform need it." ;
+    oec:accessLevelSource <https://eur-lex.europa.eu/eli/reg/2016/679/oj> .
+benetag:deviceID oec:defaultAccessLevel oec:Restricted ;
+    oec:accessLevelRationale "The acting device (often a person's phone) is operational detail of the labeller and can single out who acted; the owner and the platform need it." ;
+    oec:accessLevelSource <https://eur-lex.europa.eu/eli/reg/2016/679/oj> .
+benetag:tag oec:defaultAccessLevel oec:Restricted ;
+    oec:accessLevelRationale "The tag's GIAI carries the chip UID; like the UID it lets a party track the physical carrier across readers." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:tappedAt oec:defaultAccessLevel oec:Restricted ;
+    oec:accessLevelRationale "When an item was tapped is scan history of the item; the scanner knows it anyway." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:recordedAs oec:defaultAccessLevel oec:Restricted ;
+    oec:accessLevelRationale "The eventID leads to the tap record, which is scan history of the item." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
 benetag:readCounter oec:defaultAccessLevel oec:Restricted ;
     oec:accessLevelRationale "The read counter is a per-item scan history; for an owner with sales data it can become personal data of the buyer." ;
     oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
@@ -74,4 +92,34 @@ benetag:readCounter oec:defaultAccessLevel oec:Restricted ;
 
 benetag:authStatus oec:defaultAccessLevel oec:Public ;
     oec:accessLevelRationale "The verdict is the answer the scanner receives; it reveals nothing about keys or the chip." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:securityLevel oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "The level is part of the answer the scanner receives (verlinkt, echter Chip, verifiziert); it reveals nothing about keys." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:tamperStatus oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "Whether a seal was opened is part of the answer the scanner receives and what the holder of the item can see on it." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:tappedIdentifier oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "The identifier is the GS1 Digital Link the tag itself emits; the scanner already holds it." ;
+    oec:accessLevelSource <https://ref.gs1.org/standards/digital-link/> .
+benetag:tapDisposition oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "The pass/fail of the read restates the verdict, which is Public." ;
+    oec:accessLevelSource <https://ref.gs1.org/standards/cbv/> .
+benetag:itemState oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "The item's state selects the links a scanner is sent to (state:<disposition>), e.g. a recall page; the answer reveals it anyway." ;
+    oec:accessLevelSource <https://ref.gs1.org/standards/resolver/> .
+benetag:tapVerdict oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "A link relation in the answer to the scanner; the verdict it points to carries its own tiers per field." ;
+    oec:accessLevelSource <https://www.rfc-editor.org/rfc/rfc8288> .
+
+# --- Public: chip catalogue facts (data sheets) ---
+
+benetag:nfcForumType oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "Published chip fact from the manufacturer's data sheet." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:tamperSupport oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "Published chip fact from the manufacturer's data sheet." ;
+    oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .
+benetag:reachableSecurityLevel oec:defaultAccessLevel oec:Public ;
+    oec:accessLevelRationale "Follows from published chip facts; says what any tag of the model can prove at most." ;
     oec:accessLevelSource <https://www.nxp.com/docs/en/application-note/AN12196.pdf> .

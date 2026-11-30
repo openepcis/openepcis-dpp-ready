@@ -3,9 +3,14 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix gs1: <https://ref.gs1.org/voc/> .
+@prefix cbv: <https://ref.gs1.org/cbv/> .
+@prefix epcis: <https://ref.gs1.org/epcis/> .
 @prefix oec: <https://ref.openepcis.org/extensions/common/core/> .
 @prefix benetag: <https://ref.openepcis.org/extensions/product/benetag/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix prof: <http://www.w3.org/ns/dx/prof/> .
+@prefix role: <http://www.w3.org/ns/dx/prof/role/> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix vann: <http://purl.org/vocab/vann/> .
 @prefix schema: <https://schema.org/> .
@@ -17,73 +22,113 @@
 <https://ref.openepcis.org/extensions/product/benetag/>
     a owl:Ontology ;
     dcterms:title "BeneTag Carrier Authentication Vocabulary"@en ;
-    dcterms:description """Product extension of BeneTag by benelog, not a regulation module. Terms for binding a physical data carrier (an NFC chip, a RAIN RFID
-tag, a signed QR code) to a GS1 identifier through EPCIS events, publishing the carrier's
-authentication keys to authorised parties, and recording each authenticated scan.
+    dcterms:description """BeneTag is benelog's freely available approach (Apache-2.0) to bind NFC data carriers to GS1 identifiers on the GS1 Digital Link, publish their verification keys as sealed EPCIS extension fields and record each verified tap as an EPCIS 2.0 event. It is not a GS1 standard.
 
-Any GS1 key the Digital Link resolver resolves can be bound: SGTIN, LGTIN and GTIN (01),
+Product extension of BeneTag by benelog, not a regulation module. Terms for binding a physical
+data carrier (an NFC chip; reserved: a RAIN RFID tag, a signed QR code) to a GS1 identifier
+through EPCIS events, publishing the carrier's authentication keys to authorised parties,
+recording each tap, and answering it.
+
+Any GS1 key the GS1 Digital Link resolver resolves can be bound: SGTIN, LGTIN and GTIN (01),
 ITIP (8006), SSCC (00), GLN with or without extension (414, 254), party GLN (417), GRAI
 (8003), GIAI (8004), GDTI (253), GINC (401), GSIN (402), GCN (255), CPID (8010, 8011) and
 GMN (8013). GSRN (8017, 8018) is excluded: it identifies a person. The identifier is always
-the canonical Digital Link (https://id.gs1.org/<ai>/<key>[/<qualifier>/<value>]). An
+the canonical GS1 Digital Link (https://id.gs1.org/<ai>/<key>[/<qualifier>/<value>]). An
 instance (an SGTIN, an SSCC, a GIAI, a GLN with extension, ...) stands in epcList and has
-one carrier at a time: the youngest encoding wins. A class (GTIN, LGTIN, ITIP, CPID, a
-GRAI/GDTI/GCN without serial, GMN) stands in quantityList as epcClass, a GLN or party GLN
-in epcList; classes and places bind every encoded carrier (many labels of one lot, many
-tags at one site).
+one carrier at a time: the youngest encoding wins (benetag:BindingSingle). A class (GTIN,
+LGTIN, ITIP, CPID, a GRAI/GDTI/GCN without serial, GMN) stands in quantityList as epcClass,
+a GLN or party GLN in epcList; classes and places bind every encoded carrier
+(benetag:BindingMultiple).
 
-Today the vocabulary covers NTAG 424 DNA Secure Unique NFC (SUN / Secure Dynamic Messaging,
-NXP AN12196): the tag mirrors encrypted PICC data and a CMAC into the Digital Link URL it
-emits, and a verifier that holds the tag's keys can prove the chip is genuine and the URL
-was not copied. RAIN RFID (ISO/IEC 29167 tag authentication) and signed QR codes reuse the
-same profile and status terms with their own scheme.
+Today the verifier covers NTAG 424 DNA Secure Unique NFC (SUN / Secure Dynamic Messaging,
+NXP AN12196): the tag mirrors encrypted PICC data and a CMAC into the GS1 Digital Link URI
+it emits, and a verifier that holds the tag's keys can prove the chip is genuine and the URI
+was not copied. Other chips reach the level their silicon allows (benetag:SecurityLevel,
+benetag:ChipModel): a static link, a genuine chip with an originality signature, or a MAC
+new on every tap.
 
 EPCIS 2.0 Extension:
 This vocabulary is an EPCIS 2.0 extension per Section 12.3. Declare it using:
   GS1-Extensions: benetag=https://ref.openepcis.org/extensions/product/benetag/
 
 Event lifecycle:
-- reserving (ObjectEvent ADD, brand owner): the identifier and, sealed, its per-identifier SDM
-  keys (benetag:sdmMetaReadKey, benetag:sdmFileReadKey), the key reference and the profile.
-- encoding (TransactionEvent, labeller, CBV encoding): the chip UID bound to the identifier.
-- commissioning (ObjectEvent ADD, manufacturer): nothing carrier-specific.
-- inspecting (ObjectEvent OBSERVE, resolver): each authenticated scan with its read counter
-  and verdict, disposition conformant or non_conformant.
+- reserving (ObjectEvent ADD, CBV reserving / reserved, owner of the key): the identifier and,
+  sealed, its per-identifier SDM keys, the key reference and the profile (benetag:KeyRecord).
+- encoding (TransactionEvent ADD, CBV encoding / encoded, labeller, bizTransaction prodorder):
+  the chip UID bound to the identifier (benetag:Binding).
+- commissioning (ObjectEvent ADD, manufacturer): nothing carrier-specific; the tag's own
+  GIAI may be commissioned, installed on and removed from its item, and retired.
+- inspecting (ObjectEvent OBSERVE, verifier): the tap record, with read counter, verdict and,
+  where the chip reports it, the tamper status; disposition conformant or non_conformant
+  describes the read, not the item.
+- business steps resting on a tap (accepting, receiving, repairing, shipping, ...): the tap
+  reference, the binding time and the pseudonymous account (benetag:PossessionProof).
+
+A tap record belongs only to the product owner (gs1:brandOwner; CBV owning_party): the
+master-data owner of the GTIN or, without one, the party whose stamped GS1 Company Prefix is
+the longest prefix of the key. Its capturing identity (EPCIS userID) is the platform's
+verifier, not the person who tapped.
 
 Key fields are stored sealed: enc:a256gcm:<kid>:<base64url(nonce || ciphertext || tag)>,
 AES-256-GCM under the wrapping key the benetag:keyRef names, with the canonical identifier
 as associated data. Document-level security decides who sees the event; the wrapping key
 decides who can use it.
 
-GS1 Web Vocabulary and schema.org have no terms for carrier binding or carrier
-authentication keys; GS1 General Specifications call the physical medium a "data carrier".
+The answer to a tap is benetag:Tap, a JSON-LD verdict resource, and HTTP response headers
+(Carrier-Auth-Status, Carrier-Read-Counter, Carrier-Tap-Token; RFC 9651 Structured Fields).
+Services and link targets declare what they implement with W3C Profiles Vocabulary profiles
+(benetag:SunVerifierProfile, benetag:PossessionTokenProfile, benetag:TapVerdictProfile,
+benetag:AnnotatedLinksetProfile, benetag:LinkContextProfile).
+
+GS1 Web Vocabulary describes authenticity features of a product (gs1:AuthenticityDetails,
+gs1:authenticity, gs1:authenticitySecurityFeatureType) with static security markings
+(gs1:SecurityMarking: hologram, microprinting, UV ink, watermark), and packaging functions
+such as gs1:PackagingFunctionCode-TAMPER_EVIDENT. It has no terms for binding a data carrier
+to an identifier, for carrier keys, for the verdict of a cryptographic tap or for a tamper
+loop read through a MAC; the vocabulary anchors to the GS1 terms with skos:relatedMatch and
+rdfs:seeAlso only. GS1 General Specifications call the physical medium a "data carrier".
 
 References:
 - NXP AN12196, NTAG 424 DNA and NTAG 424 DNA TagTamper features and hints
 - NXP AN10922, Symmetric key diversifications
-- GS1 General Specifications, section 2 (data carriers)
+- NXP AN12998, NTAG 223 DNA and NTAG 224 DNA features and hints
+- GS1 General Specifications (data carriers; change notice 25-282, section 4.15.3, NFC)
+- GS1-Conformant Resolver Standard (link contexts, resolver description file, query strings)
+- GS1 EPCIS 2.0 and CBV 2.0
+- RFC 9264 (Linkset), RFC 8288 (Web Linking), RFC 9651 (Structured Field Values for HTTP),
+  RFC 7515 (JSON Web Signature), RFC 6648 (deprecating the X- prefix)
+- W3C Profiles Vocabulary, W3C DCAT 3
 - ISO/IEC 29167 (RAIN RFID tag authentication)"""@en ;
     dcterms:creator "OpenEPCIS" ;
+    dcterms:publisher "benelog GmbH & Co. KG" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     dcterms:created "2026-10-23"^^xsd:date ;
-    dcterms:modified "2026-10-23"^^xsd:date ;
+    dcterms:modified "2026-11-30"^^xsd:date ;
     owl:versionInfo "0.15.1" ;
     owl:versionIRI <https://ref.openepcis.org/extensions/product/benetag/0.15.1> ;
     vann:preferredNamespacePrefix "benetag" ;
     vann:preferredNamespaceUri "https://ref.openepcis.org/extensions/product/benetag/" ;
     rdfs:seeAlso <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
     rdfs:seeAlso <https://www.nxp.com/docs/en/application-note/AN10922.pdf> ;
+    rdfs:seeAlso <https://ref.gs1.org/standards/resolver/> ;
+    rdfs:seeAlso <https://ref.gs1.org/standards/genspecs/> ;
+    rdfs:seeAlso <https://www.w3.org/TR/dx-prof/> ;
     owl:imports <https://ref.gs1.org/voc/> ;
     owl:imports <https://ref.openepcis.org/extensions/common/core/> .
 
 # =============================================================================
-# Authentication Status Enumeration (the verdict of one scan)
+# Authentication Status (the verdict of one tap)
 # =============================================================================
+# Status values are SKOS concepts; skos:notation is the wire value. The
+# properties that carry them (benetag:authStatus, benetag:securityLevel,
+# benetag:tamperStatus, ...) stay string-valued: an EPCIS event or a verdict
+# carries the bare lower-case notation, and no context maps it to an IRI.
 
 benetag:AuthStatus
     a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
     rdfs:label "Carrier Authentication Status"@en ;
-    rdfs:comment "The verdict of one authenticated scan of a data carrier, as the verifier records it in the inspecting event and answers it to the scanner."@en ;
+    rdfs:comment "The verdict of one tap of a data carrier, as the verifier records it in the inspecting event and answers it to the scanner. Values are the lower-case string tokens given by skos:notation."@en ;
     owl:oneOf (
         benetag:Verified
         benetag:UnknownCarrier
@@ -91,56 +136,79 @@ benetag:AuthStatus
         benetag:MacInvalid
         benetag:UidMismatch
         benetag:Replay
+        benetag:VerificationUnavailable
     ) ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Outcome vocabulary of a cryptographic carrier check. No GS1, SEMICeu, or schema.org equivalent; CBV disposition conformant/non_conformant carries only the pass/fail, not the reason."@en .
+    skos:note "Outcome vocabulary of a cryptographic carrier check. GS1 Web Vocabulary describes static authenticity features (gs1:AuthenticityDetails) but no verdict of a check; CBV disposition conformant/non_conformant carries only the pass/fail of the read, not the reason. verified maps to conformant, every other recorded status to non_conformant; verification_unavailable is never recorded and maps to no disposition."@en ;
+    rdfs:seeAlso gs1:AuthenticityDetails ;
+    rdfs:seeAlso cbv:Disp-conformant ;
+    rdfs:seeAlso cbv:Disp-non_conformant .
 
 benetag:Verified a benetag:AuthStatus ; rdfs:label "Verified"@en ; skos:notation "verified" ;
-    rdfs:comment "PICC data decrypted, the MAC matched the carrier's key and the read counter advanced: a genuine carrier, scanned afresh."@en .
+    rdfs:comment "PICC data decrypted, the MAC matched the carrier's key and the read counter advanced: a genuine carrier, scanned afresh. Disposition conformant."@en .
 benetag:UnknownCarrier a benetag:AuthStatus ; rdfs:label "Unknown Carrier"@en ; skos:notation "unknown_carrier" ;
-    rdfs:comment "No key record exists for the identifier: never reserved, or not readable by this verifier."@en .
+    rdfs:comment "No key record exists for the identifier: never reserved, or not readable by this verifier. Disposition non_conformant."@en .
 benetag:PiccInvalid a benetag:AuthStatus ; rdfs:label "PICC Data Invalid"@en ; skos:notation "picc_invalid" ;
-    rdfs:comment "The mirrored PICC data did not decrypt to a chip UID and read counter under the meta-read key: wrong key, foreign carrier or malformed URL."@en .
+    rdfs:comment "The mirrored PICC data did not decrypt to a chip UID and read counter under the meta-read key: wrong key, foreign carrier or malformed URL. Disposition non_conformant."@en .
 benetag:MacInvalid a benetag:AuthStatus ; rdfs:label "MAC Invalid"@en ; skos:notation "mac_invalid" ;
-    rdfs:comment "PICC data decrypted but the MAC did not match the file-read key: wrong key or tampered URL."@en .
+    rdfs:comment "PICC data decrypted but the MAC did not match the file-read key: wrong key or tampered URL. Disposition non_conformant."@en .
 benetag:UidMismatch a benetag:AuthStatus ; rdfs:label "UID Mismatch"@en ; skos:notation "uid_mismatch" ;
-    rdfs:comment "The chip UID in the PICC data differs from the UID bound to the identifier at encoding."@en .
+    rdfs:comment "The chip UID in the PICC data differs from the UID bound to the identifier at encoding. Disposition non_conformant."@en .
 benetag:Replay a benetag:AuthStatus ; rdfs:label "Replay"@en ; skos:notation "replay" ;
-    rdfs:comment "Cryptographically fine, but the read counter did not advance past the last recorded scan: a copied URL (photographed tap, cloned code)."@en .
+    rdfs:comment "Cryptographically fine, but the read counter did not advance past the last recorded scan: a copied URL (photographed tap, cloned code). Disposition non_conformant."@en .
+benetag:VerificationUnavailable a benetag:AuthStatus ; rdfs:label "Verification Unavailable"@en ; skos:notation "verification_unavailable" ;
+    rdfs:comment "The verifier could not judge the tap (key store or repository unreachable). Appears only in the answer to the scanner (the Carrier-Auth-Status header and a benetag:Tap verdict), never in an EPCIS event, and maps to no CBV disposition: nothing was learned about the carrier."@en .
 
 # =============================================================================
-# Authentication Scheme Enumeration
+# Authentication Scheme
 # =============================================================================
 
 benetag:AuthScheme
     a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
     rdfs:label "Carrier Authentication Scheme"@en ;
-    rdfs:comment "How a carrier proves itself at a scan."@en ;
+    rdfs:comment "How a carrier proves itself at a tap. Values are the string tokens given by skos:notation; ntag424-sdm is verified today, the others are reserved for the chips of benetag:ChipModel and other carriers."@en ;
     owl:oneOf (
         benetag:Ntag424Sdm
+        benetag:Ntag22xSun
+        benetag:IcodeDnaTam1
+        benetag:OriginalitySignature
+        benetag:NdefLink
         benetag:RainIso29167
         benetag:QrSigned
     ) ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Carrier technology vocabulary. No GS1, SEMICeu, or schema.org equivalent."@en .
+    skos:note "Carrier technology vocabulary. No GS1, SEMICeu, or schema.org equivalent; gs1:authenticitySecurityFeatureType names static security markings, not a cryptographic protocol."@en ;
+    rdfs:seeAlso gs1:authenticitySecurityFeatureType .
 
 benetag:Ntag424Sdm a benetag:AuthScheme ; rdfs:label "NTAG 424 DNA Secure Dynamic Messaging"@en ; skos:notation "ntag424-sdm" ;
-    rdfs:comment "NXP NTAG 424 DNA Secure Unique NFC: encrypted PICC data and a truncated CMAC mirrored into the URL (AN12196)."@en .
+    rdfs:comment "NXP NTAG 424 DNA Secure Unique NFC: encrypted PICC data and a truncated CMAC mirrored into the URL (AN12196). Reaches benetag:SecurityLevelDynamicMac."@en .
+benetag:Ntag22xSun a benetag:AuthScheme ; rdfs:label "NTAG 22x DNA SUN CMAC"@en ; skos:notation "ntag22x-sun" ;
+    rdfs:comment "NXP NTAG 223 DNA and NTAG 224 DNA: a CMAC over the chip UID and the NFC counter (and, with StatusDetect, the tamper status), UID and counter mirrored in clear (AN12998). Reserved; reaches benetag:SecurityLevelDynamicMac."@en ;
+    dcterms:source "NXP AN12998, NTAG 223 DNA and NTAG 224 DNA features and hints" .
+benetag:IcodeDnaTam1 a benetag:AuthScheme ; rdfs:label "ICODE DNA TAM1 Challenge-Response"@en ; skos:notation "icode-dna-tam1" ;
+    rdfs:comment "NXP ICODE DNA tag authentication TAM1 (ISO/IEC 29167-10, AES-128): the platform issues a challenge through the app and checks the answer; the key never leaves the backend. No MAC in the URL. Reserved; reaches benetag:SecurityLevelDynamicMac."@en ;
+    dcterms:source "ISO/IEC 29167-10:2017, Crypto suite AES-128 security services for air interface communications" .
+benetag:OriginalitySignature a benetag:AuthScheme ; rdfs:label "Originality Signature"@en ; skos:notation "originality-signature" ;
+    rdfs:comment "The chip manufacturer's ECDSA signature over the chip UID, read by an app and compared with the UID registered at encoding. Static, so it can be emulated. Reserved; reaches benetag:SecurityLevelGenuineChip."@en .
+benetag:NdefLink a benetag:AuthScheme ; rdfs:label "Plain NDEF Link"@en ; skos:notation "ndef-link" ;
+    rdfs:comment "A static GS1 Digital Link URI record without any proof: copyable. Reserved; benetag:SecurityLevelLinked."@en .
 benetag:RainIso29167 a benetag:AuthScheme ; rdfs:label "RAIN RFID ISO/IEC 29167"@en ; skos:notation "rain-iso29167" ;
     rdfs:comment "RAIN RFID tag authentication per ISO/IEC 29167 (reserved; no profile defined yet)."@en .
 benetag:QrSigned a benetag:AuthScheme ; rdfs:label "Signed QR Code"@en ; skos:notation "qr-signed" ;
     rdfs:comment "A QR code whose payload carries a digital signature over the identifier (reserved; no profile defined yet)."@en .
 
 # =============================================================================
-# MAC Input Enumeration (what the tag MACs besides the session)
+# MAC Input (what the tag MACs besides the session)
 # =============================================================================
 
 benetag:MacInput
     a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
     rdfs:label "MAC Input"@en ;
-    rdfs:comment "What the tag feeds into the SDM MAC besides the session key: nothing, or the encrypted file data."@en ;
+    rdfs:comment "What the tag feeds into the SDM MAC besides the session key: nothing, or the encrypted file data. Values are the string tokens given by skos:notation."@en ;
     owl:oneOf (
         benetag:MacInputNone
         benetag:MacInputEncFileData
@@ -155,8 +223,337 @@ benetag:MacInputEncFileData a benetag:MacInput ; rdfs:label "Encrypted File Data
     rdfs:comment "The MAC covers the upper-case hex of the encrypted file data followed by the MAC parameter name."@en .
 
 # =============================================================================
+# Security Level (what a tap of a carrier can prove at most)
+# =============================================================================
+
+benetag:SecurityLevel
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Carrier Security Level"@en ;
+    rdfs:comment "What a tap of a carrier proves, from nothing about the tag to a MAC new on every tap. A property of the carrier and its provisioning, shown to the scanner beside the verdict. Values are the string tokens given by skos:notation."@en ;
+    owl:oneOf (
+        benetag:SecurityLevelLinked
+        benetag:SecurityLevelGenuineChip
+        benetag:SecurityLevelDynamicMac
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Graded strength of a carrier's proof of origin. GS1 Web Vocabulary lists static security markings (gs1:SecurityMarking: hologram, microprinting, UV ink, watermark) as authenticity features of a product; a level of cryptographic proof is not among them, so the relation is skos:relatedMatch, not a graded mapping."@en ;
+    skos:relatedMatch gs1:SecurityMarking ;
+    rdfs:seeAlso gs1:AuthenticityDetails ;
+    rdfs:seeAlso gs1:authenticitySecurityFeatureType .
+
+benetag:SecurityLevelLinked a benetag:SecurityLevel ;
+    rdfs:label "Linked"@en , "verlinkt"@de ; skos:notation "linked" ;
+    rdfs:comment "A static GS1 Digital Link: the tap proves nothing about the tag, and the link can be copied. Shown neutrally (product and passport, no authenticity mark)."@en .
+benetag:SecurityLevelGenuineChip a benetag:SecurityLevel ;
+    rdfs:label "Genuine Chip"@en , "echter Chip"@de ; skos:notation "genuine_chip" ;
+    rdfs:comment "The chip manufacturer's originality signature over the UID is valid and the UID is the one registered when the tag was written. Static, so it can be emulated; only an app can read the signature, a browser cannot."@en .
+benetag:SecurityLevelDynamicMac a benetag:SecurityLevel ;
+    rdfs:label "Dynamic MAC"@en , "verifiziert"@de ; skos:notation "dynamic_mac" ;
+    rdfs:comment "A MAC over UID and tap counter, new on every tap, checked by the platform (or a challenge-response the platform checks). Displayed as verified."@en .
+
+# =============================================================================
+# Tamper State (what a tamper loop reports at a tap)
+# =============================================================================
+
+benetag:TamperState
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Tamper State"@en ;
+    rdfs:comment "The state of a carrier's tamper loop as one tap reports it (NTAG 424 DNA TagTamper, NTAG 22x DNA StatusDetect). Carried only in benetag:tamperStatus; the tap's disposition describes the check, not the item, so an opened seal is no disposition of its own. Values are the string tokens given by skos:notation."@en ;
+    owl:oneOf (
+        benetag:TamperClosed
+        benetag:TamperOpen
+        benetag:TamperOpenedAndClosed
+        benetag:TamperInvalid
+        benetag:TamperNotEnabled
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Reading of a tamper loop at one tap. GS1 Web Vocabulary names the packaging function (gs1:PackagingFunctionCode-TAMPER_EVIDENT, -ANTI_TAMPERING), not the state a loop reports, hence skos:relatedMatch."@en ;
+    skos:relatedMatch gs1:PackagingFunctionCode-TAMPER_EVIDENT ;
+    skos:relatedMatch gs1:PackagingFunctionCode-ANTI_TAMPERING ;
+    rdfs:seeAlso gs1:PackagingFunctionCode .
+
+benetag:TamperClosed a benetag:TamperState ; rdfs:label "Closed"@en ; skos:notation "closed" ;
+    rdfs:comment "The loop is intact and was never opened (NTAG 424 DNA TT status CC)."@en .
+benetag:TamperOpen a benetag:TamperState ; rdfs:label "Open"@en ; skos:notation "open" ;
+    rdfs:comment "The loop is open now (NTAG 424 DNA TT status OO)."@en .
+benetag:TamperOpenedAndClosed a benetag:TamperState ; rdfs:label "Opened and Closed"@en ; skos:notation "opened_and_closed" ;
+    rdfs:comment "The loop was opened once and is closed again (NTAG 424 DNA TT status OC): the permanent status remembers the opening."@en .
+benetag:TamperInvalid a benetag:TamperState ; rdfs:label "Invalid"@en ; skos:notation "invalid" ;
+    rdfs:comment "A tamper status was expected but could not be read: not mirrored, not covered by a valid MAC, or an unknown code."@en .
+benetag:TamperNotEnabled a benetag:TamperState ; rdfs:label "Not Enabled"@en ; skos:notation "not_enabled" ;
+    rdfs:comment "The chip has a tamper loop but it was never enabled (NTAG 424 DNA TT status II)."@en .
+
+# =============================================================================
+# Diversification, binding mode, token kind
+# =============================================================================
+
+benetag:Diversification
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Key Diversification"@en ;
+    rdfs:comment "What the per-carrier keys derive from under the master key. Values of benetag:diversification, the string tokens given by skos:notation."@en ;
+    owl:oneOf (
+        benetag:DiversificationIdentifier
+        benetag:DiversificationUid
+        benetag:DiversificationSgtin
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN10922.pdf> ;
+    skos:note "Key management detail. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:DiversificationIdentifier a benetag:Diversification ; rdfs:label "Identifier"@en ; skos:notation "identifier" ;
+    rdfs:comment "Keys derive from the canonical GS1 Digital Link of the bound key: CMAC(master, 0x01 || usage || SHA-256(identifier)[0..30)), so keys exist before a tag does."@en .
+benetag:DiversificationUid a benetag:Diversification ; rdfs:label "Chip UID"@en ; skos:notation "uid" ;
+    rdfs:comment "Keys derive from the chip UID (AN10922 classic)."@en .
+benetag:DiversificationSgtin a benetag:Diversification ; rdfs:label "SGTIN (legacy)"@en ; skos:notation "sgtin" ;
+    owl:deprecated true ;
+    rdfs:comment "Before 0.10.0: keys derived from the SGTIN. Same derivation as identifier for an SGTIN; kept so stored key records stay readable. Write identifier."@en .
+
+benetag:BindingMode
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Binding Mode"@en ;
+    rdfs:comment "How many carriers an identifier binds at a time, decided by the kind of GS1 key. Values are the string tokens given by skos:notation."@en ;
+    owl:oneOf (
+        benetag:BindingSingle
+        benetag:BindingMultiple
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/genspecs/> ;
+    skos:note "Carrier binding rule. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:BindingSingle a benetag:BindingMode ; rdfs:label "Single"@en ; skos:notation "single" ;
+    rdfs:comment "An instance (SGTIN, SSCC, GIAI, GLN with extension, ...) has one carrier at a time: the youngest encoding event wins, re-labelling replaces the tag."@en .
+benetag:BindingMultiple a benetag:BindingMode ; rdfs:label "Multiple"@en ; skos:notation "multiple" ;
+    rdfs:comment "A class or a place (GTIN, LGTIN, GLN, ...) binds every encoded carrier; a tap is accepted from any of them, and the chip UID bound at encoding tells them apart."@en .
+
+benetag:CarrierKind
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Carrier Token Kind"@en ;
+    rdfs:comment "Which kind of possession token a verified tap became: the claim carrier_kind of the token. Values are the string tokens given by skos:notation."@en ;
+    owl:oneOf (
+        benetag:CarrierKindTap
+        benetag:CarrierKindBound
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.rfc-editor.org/rfc/rfc7519> ;
+    skos:note "Token profile detail. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:CarrierKindTap a benetag:CarrierKind ; rdfs:label "Tap Token"@en ; skos:notation "tap" ;
+    rdfs:comment "A short-lived token for a transient, anonymous possessor: whoever tapped may read the one item it holds."@en .
+benetag:CarrierKindBound a benetag:CarrierKind ; rdfs:label "Bound Token"@en ; skos:notation "bound" ;
+    rdfs:comment "A signed-in account handed in a tap token and received a token for itself with the item on top: who plus what, right now. The tap is consumed by the binding."@en .
+
+# =============================================================================
+# Chip models and what they can do
+# =============================================================================
+
+benetag:NfcForumType
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "NFC Forum Tag Type"@en ;
+    rdfs:comment "The NFC Forum tag type a chip implements, as far as it decides how the tag is read and written."@en ;
+    owl:oneOf (
+        benetag:NfcForumType2
+        benetag:NfcForumType4
+        benetag:NfcForumType5
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source "NFC Forum Type 2, Type 4 and Type 5 Tag Technical Specifications" ;
+    skos:note "Data carrier technology. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:NfcForumType2 a benetag:NfcForumType ; rdfs:label "Type 2 Tag"@en ; skos:notation "type2" ;
+    rdfs:comment "ISO/IEC 14443-A, page memory (NTAG21x, MIFARE Ultralight, NTAG 22x DNA)."@en .
+benetag:NfcForumType4 a benetag:NfcForumType ; rdfs:label "Type 4 Tag"@en ; skos:notation "type4" ;
+    rdfs:comment "ISO/IEC 14443-4 with ISO/IEC 7816-4 APDUs and a file system (NTAG 424 DNA)."@en .
+benetag:NfcForumType5 a benetag:NfcForumType ; rdfs:label "Type 5 Tag"@en ; skos:notation "type5" ;
+    rdfs:comment "ISO/IEC 15693, block memory (ICODE, ST25TV)."@en .
+
+benetag:TamperSupport
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Tamper Support"@en ;
+    rdfs:comment "How a chip reports a tamper loop: not at all, inside the MAC of the tap, or without a MAC."@en ;
+    owl:oneOf (
+        benetag:TamperSupportNone
+        benetag:TamperSupportInMac
+        benetag:TamperSupportUnsigned
+    ) ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Chip capability. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:TamperSupportNone a benetag:TamperSupport ; rdfs:label "None"@en ; skos:notation "none" ;
+    rdfs:comment "The chip has no tamper loop."@en .
+benetag:TamperSupportInMac a benetag:TamperSupport ; rdfs:label "In the MAC"@en ; skos:notation "in_mac" ;
+    rdfs:comment "The tamper status is mirrored into the URL and covered by the tap's MAC (NTAG 424 DNA TagTamper, NTAG 22x DNA StatusDetect): a copied or forged status fails the check."@en .
+benetag:TamperSupportUnsigned a benetag:TamperSupport ; rdfs:label "Unsigned"@en ; skos:notation "unsigned" ;
+    rdfs:comment "The chip reports a tamper status without a MAC (ST25TV02KC-T): information, not proof."@en .
+
+benetag:ChipModel
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Chip Model"@en ;
+    rdfs:comment "An NFC chip product a carrier can be made of, with its NFC Forum type, its tamper support and the security level a tap of it can reach. skos:notation is the chip id the BeneTag app uses; skos:altLabel gives the designation a stored benetag:carrierType may carry. An open list."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source "NXP and STMicroelectronics data sheets: NTAG213/215/216 Rev. 3.2, MF0ULx1 Rev. 3.3, NT2H2331/NT2H2421 Rev. 3.2/3.3, NT4H2421Tx, SL2S2602, AN12196, AN12998" ;
+    skos:note "Data carrier product catalogue. GS1 Web Vocabulary has no data carrier product terms."@en ;
+    rdfs:seeAlso benetag:carrierType .
+
+benetag:Ntag213 a benetag:ChipModel ; rdfs:label "NTAG213"@en ; skos:notation "ntag213" ;
+    rdfs:comment "NXP NTAG213, 144 bytes NDEF. Originality signature (secp128r1), 32-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelGenuineChip .
+benetag:Ntag215 a benetag:ChipModel ; rdfs:label "NTAG215"@en ; skos:notation "ntag215" ;
+    rdfs:comment "NXP NTAG215, 504 bytes NDEF. Originality signature (secp128r1), 32-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelGenuineChip .
+benetag:Ntag216 a benetag:ChipModel ; rdfs:label "NTAG216"@en ; skos:notation "ntag216" ;
+    rdfs:comment "NXP NTAG216, 888 bytes NDEF. Originality signature (secp128r1), 32-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelGenuineChip .
+benetag:UltralightEv1Mf0ul11 a benetag:ChipModel ; rdfs:label "MIFARE Ultralight EV1 (MF0UL11)"@en ; skos:notation "ultralight-ev1-11" ;
+    rdfs:comment "NXP MIFARE Ultralight EV1 MF0UL11, 48 bytes user memory. Originality signature (32 bytes ECC), 32-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelGenuineChip .
+benetag:UltralightEv1Mf0ul21 a benetag:ChipModel ; rdfs:label "MIFARE Ultralight EV1 (MF0UL21)"@en ; skos:notation "ultralight-ev1-21" ;
+    rdfs:comment "NXP MIFARE Ultralight EV1 MF0UL21, 128 bytes user memory. Originality signature (32 bytes ECC), 32-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelGenuineChip .
+benetag:Ntag223Dna a benetag:ChipModel ; rdfs:label "NTAG 223 DNA"@en ; skos:notation "ntag223-dna" ;
+    rdfs:comment "NXP NTAG 223 DNA, 144 bytes NDEF. SUN CMAC over UID and NFC counter (AN12998, scheme ntag22x-sun), originality signature (secp192r1), 32-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:Ntag223DnaStatusDetect a benetag:ChipModel ; rdfs:label "NTAG 223 DNA StatusDetect"@en ; skos:notation "ntag223-dna-sd" ;
+    rdfs:comment "NXP NTAG 223 DNA StatusDetect: as NTAG 223 DNA, with a tamper loop whose status the SUN CMAC covers."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportInMac ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:Ntag224Dna a benetag:ChipModel ; rdfs:label "NTAG 224 DNA"@en ; skos:notation "ntag224-dna" ;
+    rdfs:comment "NXP NTAG 224 DNA, 208 bytes NDEF. SUN CMAC over UID and NFC counter (AN12998, scheme ntag22x-sun), originality signature (secp192r1), AES-128 authentication."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:Ntag224DnaStatusDetect a benetag:ChipModel ; rdfs:label "NTAG 224 DNA StatusDetect"@en ; skos:notation "ntag224-dna-sd" ;
+    rdfs:comment "NXP NTAG 224 DNA StatusDetect: as NTAG 224 DNA, with a tamper loop whose status the SUN CMAC covers."@en ;
+    benetag:nfcForumType benetag:NfcForumType2 ; benetag:tamperSupport benetag:TamperSupportInMac ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:Ntag424Dna a benetag:ChipModel ; rdfs:label "NTAG 424 DNA"@en ; skos:notation "ntag424-dna" ; skos:altLabel "NTAG424DNA" ;
+    rdfs:comment "NXP NTAG 424 DNA, 256 bytes NDEF file. Secure Dynamic Messaging (AN12196, scheme ntag424-sdm), originality signature (secp224r1). benetag:carrierType NTAG424DNA in stored encoding events."@en ;
+    benetag:nfcForumType benetag:NfcForumType4 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:Ntag424DnaTagTamper a benetag:ChipModel ; rdfs:label "NTAG 424 DNA TagTamper"@en ; skos:notation "ntag424-dna-tt" ; skos:altLabel "NTAG424DNA-TT" ;
+    rdfs:comment "NXP NTAG 424 DNA TagTamper: as NTAG 424 DNA, with a tamper loop whose permanent and current status (CC, OO, OC, II) the SDMMAC covers when mirrored inside the MAC input range."@en ;
+    benetag:nfcForumType benetag:NfcForumType4 ; benetag:tamperSupport benetag:TamperSupportInMac ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:IcodeSli a benetag:ChipModel ; rdfs:label "ICODE SLI"@en ; skos:notation "icode-sli" ;
+    rdfs:comment "NXP ICODE SLI: NDEF only, no originality signature."@en ;
+    benetag:nfcForumType benetag:NfcForumType5 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelLinked .
+benetag:IcodeSlix a benetag:ChipModel ; rdfs:label "ICODE SLIX"@en ; skos:notation "icode-slix" ;
+    rdfs:comment "NXP ICODE SLIX: NDEF only, no originality signature."@en ;
+    benetag:nfcForumType benetag:NfcForumType5 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelLinked .
+benetag:IcodeSlix2 a benetag:ChipModel ; rdfs:label "ICODE SLIX2"@en ; skos:notation "icode-slix2" ;
+    rdfs:comment "NXP ICODE SLIX2: originality signature (READ SIGNATURE, secp128r1), 32/64-bit password."@en ;
+    benetag:nfcForumType benetag:NfcForumType5 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelGenuineChip .
+benetag:IcodeDna a benetag:ChipModel ; rdfs:label "ICODE DNA"@en ; skos:notation "icode-dna" ;
+    rdfs:comment "NXP ICODE DNA (and NTAG 5 with the same UID bits): AES-128 tag authentication TAM1 (ISO/IEC 29167-10), originality signature, no MAC in the URL."@en ;
+    skos:note "Reachable level dynamic_mac through a challenge-response the platform issues and checks via the app (scheme icode-dna-tam1). The BeneTag app treats the chip as genuine_chip today: the challenge-response waits for the full data sheet (SL2S6002)."@en ;
+    benetag:nfcForumType benetag:NfcForumType5 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelDynamicMac .
+benetag:St25tvC a benetag:ChipModel ; rdfs:label "ST25TV02KC / ST25TV512C"@en ; skos:notation "st25tv-c" ;
+    rdfs:comment "STMicroelectronics ST25TV02KC and ST25TV512C: NDEF, 32/64-bit password; the -T variant reports a tamper loop without a MAC."@en ;
+    skos:note "Level linked today. The TruST25 signature would lift it to genuine_chip once its specification (AN5580, under NDA) is in hand."@en ;
+    benetag:nfcForumType benetag:NfcForumType5 ; benetag:tamperSupport benetag:TamperSupportUnsigned ; benetag:reachableSecurityLevel benetag:SecurityLevelLinked .
+benetag:St25tv a benetag:ChipModel ; rdfs:label "ST25TV02K / ST25TV512"@en ; skos:notation "st25tv" ;
+    rdfs:comment "STMicroelectronics ST25TV02K and ST25TV512: NDEF, 32/64-bit password, no tamper loop."@en ;
+    skos:note "Level linked today. The TruST25 signature would lift it to genuine_chip once its specification (AN5580, under NDA) is in hand."@en ;
+    benetag:nfcForumType benetag:NfcForumType5 ; benetag:tamperSupport benetag:TamperSupportNone ; benetag:reachableSecurityLevel benetag:SecurityLevelLinked .
+
+benetag:nfcForumType
+    a owl:ObjectProperty ;
+    rdfs:label "NFC Forum Type"@en ;
+    rdfs:comment "The NFC Forum tag type of a chip model."@en ;
+    rdfs:domain benetag:ChipModel ;
+    rdfs:range benetag:NfcForumType ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source "NFC Forum Type 2, Type 4 and Type 5 Tag Technical Specifications" ;
+    skos:note "Chip catalogue property. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:tamperSupport
+    a owl:ObjectProperty ;
+    rdfs:label "Tamper Support"@en ;
+    rdfs:comment "How a chip model reports a tamper loop."@en ;
+    rdfs:domain benetag:ChipModel ;
+    rdfs:range benetag:TamperSupport ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Chip catalogue property. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:reachableSecurityLevel
+    a owl:ObjectProperty ;
+    rdfs:label "Reachable Security Level"@en ;
+    rdfs:comment "The highest benetag:SecurityLevel a tap of a chip model can reach when the chip is provisioned for it."@en ;
+    rdfs:domain benetag:ChipModel ;
+    rdfs:range benetag:SecurityLevel ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Chip catalogue property. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+# =============================================================================
 # Classes
 # =============================================================================
+# KeyRecord, Binding and PossessionProof name the role an EPCIS event plays for
+# a carrier; their properties are EPCIS extension fields of that event. A tap is
+# recorded as an inspecting ObjectEvent (the tap record) and answered as a
+# benetag:Tap (the verdict); the two share authStatus, readCounter, keyRef,
+# securityLevel and tamperStatus, which therefore carry no domain.
+
+benetag:Carrier
+    a owl:Class ;
+    rdfs:label "Data Carrier"@en ;
+    rdfs:comment "The physical tag bound to a GS1 identifier: a chip of a benetag:ChipModel with its UID (benetag:uid), identified on its own as a GIAI under the labeller's GS1 Company Prefix with the chip UID as individual asset reference (benetag:tag)."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/genspecs/> ;
+    skos:note "GS1 General Specifications call the medium a data carrier but GS1 Web Vocabulary has no class for one; gs1:Product is the item the carrier is attached to, not the carrier."@en ;
+    rdfs:seeAlso gs1:Product .
+
+benetag:KeyRecord
+    a owl:Class ;
+    rdfs:label "Carrier Key Record"@en ;
+    rdfs:comment "An EPCIS event that carries a carrier's sealed keys for one identifier (the reserving ObjectEvent, or a re-keying event of the same shape): benetag:keyRef, benetag:authProfile, benetag:sdmMetaReadKey, benetag:sdmFileReadKey. A verifier takes the youngest."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Role of an EPCIS event. No GS1, SEMICeu, or schema.org equivalent."@en ;
+    rdfs:seeAlso epcis:ObjectEvent .
+
+benetag:Binding
+    a owl:Class ;
+    rdfs:label "Carrier Binding"@en ;
+    rdfs:comment "An EPCIS event that names the chip bound to an identifier: the encoding TransactionEvent (benetag:uid, benetag:carrierType) and the tag's own commissioning, association (installing, removing) and retirement events (benetag:tag)."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Role of an EPCIS event. No GS1, SEMICeu, or schema.org equivalent; CBV encoding names the step, not the chip."@en ;
+    rdfs:seeAlso cbv:BizStep-encoding .
+
+benetag:PossessionProof
+    a owl:Class ;
+    rdfs:label "Possession Proof"@en ;
+    rdfs:comment "A business event (accepting, receiving, repairing, inspecting, shipping, ...) that rests on a verified tap bound to the acting account: benetag:tapId, benetag:boundAt, benetag:accountRef. The party that captured it held the item when it tapped."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Role of an EPCIS event. No GS1, SEMICeu, or schema.org equivalent; CBV bizTransaction types name documents, not taps."@en .
+
+benetag:Tap
+    a owl:Class ;
+    rdfs:label "Tap Verdict"@en ;
+    rdfs:comment "The answer to one tap, published as a JSON-LD resource per tap id: the tapped identifier, when, the verdict, the security level, the tamper status, the read counter and key reference, the tap's CBV disposition, the item's state and, when the tap was recorded, the eventID of its inspecting event. Not a synonym for the EPCIS event: a verdict exists also for taps that are never recorded (verification_unavailable)."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Verification result record. No GS1, SEMICeu, or schema.org equivalent; schema:CheckAction is too generic to carry the status vocabulary."@en ;
+    rdfs:seeAlso schema:CheckAction ;
+    rdfs:seeAlso epcis:ObjectEvent .
+
+benetag:Verification
+    a owl:Class ;
+    owl:equivalentClass benetag:Tap ;
+    owl:deprecated true ;
+    rdfs:label "Carrier Verification"@en ;
+    rdfs:comment "Former name of benetag:Tap (0.9.9 to 0.15.x), kept as an equivalent class so documents typed with it keep their meaning. Use benetag:Tap."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Superseded by benetag:Tap. No GS1, SEMICeu, or schema.org equivalent."@en ;
+    rdfs:seeAlso schema:CheckAction .
 
 benetag:AuthProfile
     a owl:Class ;
@@ -166,23 +563,14 @@ benetag:AuthProfile
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
     skos:note "Carrier configuration record. No GS1, SEMICeu, or schema.org equivalent."@en .
 
-benetag:Verification
-    a owl:Class ;
-    rdfs:label "Carrier Verification"@en ;
-    rdfs:comment "The answer of a verifier to one scan: identifier, status, read counter and key reference."@en ;
-    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
-    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Verification result record. No GS1, SEMICeu, or schema.org equivalent; schema:Action is too generic to carry the status vocabulary."@en ;
-    rdfs:seeAlso schema:CheckAction .
-
 # =============================================================================
-# Event-level properties: key record (reserving), binding (encoding), tap (inspecting)
+# Key record (reserving)
 # =============================================================================
 
 benetag:keyRef
     a owl:DatatypeProperty ;
     rdfs:label "Key Reference"@en ;
-    rdfs:comment "Names the wrapping key (kid) that sealed the key fields of this event, e.g. benelog/lot-2026-10/k1. Rotation is a new kid; old events stay readable while the old key is kept."@en ;
+    rdfs:comment "Names the wrapping key (kid) that sealed the key fields of a key record, e.g. benelog/lot-2026-10/k1, and, on a tap record and a verdict, the key record that judged the tap. Rotation is a new kid; old events stay readable while the old key is kept."@en ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN10922.pdf> ;
@@ -191,7 +579,8 @@ benetag:keyRef
 benetag:authProfile
     a owl:ObjectProperty ;
     rdfs:label "Authentication Profile"@en ;
-    rdfs:comment "The benetag:AuthProfile the keys of this event were written for."@en ;
+    rdfs:comment "The benetag:AuthProfile the keys of this key record were written for."@en ;
+    rdfs:domain benetag:KeyRecord ;
     rdfs:range benetag:AuthProfile ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
@@ -201,6 +590,7 @@ benetag:sdmMetaReadKey
     a owl:DatatypeProperty ;
     rdfs:label "SDM Meta Read Key"@en ;
     rdfs:comment "K_SDMMetaRead of the carrier bound to the event's identifier, sealed (enc:a256gcm:<kid>:...). Decrypts the mirrored PICC data. One identifier per event, or absent when the file-read key serves both purposes."@en ;
+    rdfs:domain benetag:KeyRecord ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
@@ -210,34 +600,67 @@ benetag:sdmFileReadKey
     a owl:DatatypeProperty ;
     rdfs:label "SDM File Read Key"@en ;
     rdfs:comment "K_SDMFileRead of the carrier bound to the event's identifier, sealed (enc:a256gcm:<kid>:...). Derives the session MAC key that verifies the mirrored CMAC. The event that carries it is the key record; a verifier takes the youngest."@en ;
+    rdfs:domain benetag:KeyRecord ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
     skos:note "Cryptographic key material, always sealed in the event. No GS1, SEMICeu, or schema.org equivalent."@en .
 
+# =============================================================================
+# Binding (encoding; the tag's own lifecycle)
+# =============================================================================
+
 benetag:uid
     a owl:DatatypeProperty ;
     rdfs:label "Carrier UID"@en ;
     rdfs:comment "The chip's unique identifier in upper-case hex (7 bytes for NTAG 424 DNA, e.g. 04DE5F1EACC040), bound to the event's identifier at encoding. A verifier compares it with the UID the PICC data reveals."@en ;
+    rdfs:domain benetag:Binding ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Hardware identifier of the data carrier, distinct from the GS1 identifier it carries. No GS1, SEMICeu, or schema.org equivalent (gs1:hasSerialNumber is the item's serial, not the chip's)."@en ;
-    rdfs:seeAlso gs1:hasSerialNumber .
+    skos:note "Hardware identifier of the data carrier, distinct from the GS1 identifier it carries. No GS1, SEMICeu, or schema.org equivalent: gs1:hasSerialNumber is the serial of the item, not of the chip, so it is deliberately not anchored there. The tag's own GS1 identity is benetag:tag."@en ;
+    rdfs:seeAlso benetag:tag .
 
 benetag:carrierType
     a owl:DatatypeProperty ;
     rdfs:label "Carrier Type"@en ;
-    rdfs:comment "The chip or carrier product, e.g. NTAG424DNA, NTAG424DNA-TT."@en ;
+    rdfs:comment "The chip or carrier product as a free string, e.g. NTAG424DNA, NTAG424DNA-TT. A benetag:ChipModel's skos:notation or skos:altLabel; stored events carry NTAG424DNA."@en ;
+    rdfs:domain benetag:Binding ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Data carrier product designation. No GS1, SEMICeu, or schema.org equivalent."@en .
+    skos:note "Data carrier product designation. No GS1, SEMICeu, or schema.org equivalent."@en ;
+    rdfs:seeAlso benetag:ChipModel .
+
+benetag:tag
+    a owl:DatatypeProperty ;
+    rdfs:label "Tag Identifier"@en ;
+    rdfs:comment "The tag's own GS1 identifier, a GIAI under the labeller's GS1 Company Prefix with the chip UID as individual asset reference (https://id.gs1.org/8004/<prefix><UID>), on the events that attach the tag to its item or take it off (CBV installing, removing)."@en ;
+    rdfs:domain benetag:Binding ;
+    rdfs:range xsd:anyURI ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/genspecs/> ;
+    skos:note "Identity of the data carrier as an asset. No GS1, SEMICeu, or schema.org property names the tag on an item's event; EPCIS childEPCs carries it in an AssociationEvent, and this field also names it on the ObjectEvent used for a class-level item."@en ;
+    rdfs:seeAlso epcis:childEPCs .
+
+benetag:deviceID
+    a owl:DatatypeProperty ;
+    rdfs:label "Acting Device"@en ;
+    rdfs:comment "The GIAI of the device that acted (the labeller's phone, an encoder), as a GS1 Digital Link, on lifecycle events. Named even when the device measured nothing; when it did, the same GIAI is the deviceID of the event's sensorMetadata."@en ;
+    rdfs:range xsd:anyURI ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/epcis/> ;
+    skos:note "EPCIS 2.0 deviceID lives inside sensorMetadata, and a sensorElement requires at least one sensorReport, so a device that only acted has no place there."@en ;
+    rdfs:seeAlso epcis:deviceID .
+
+# =============================================================================
+# Tap record (inspecting event) and verdict (benetag:Tap)
+# =============================================================================
 
 benetag:readCounter
     a owl:DatatypeProperty ;
     rdfs:label "Read Counter"@en ;
-    rdfs:comment "The carrier's read counter as the scan revealed it (SDMReadCtr). The verifier refuses a counter that did not advance past the last recorded scan."@en ;
+    rdfs:comment "The carrier's read counter as the tap revealed it (SDMReadCtr). The verifier refuses a counter that did not advance past the last recorded scan."@en ;
     rdfs:range xsd:nonNegativeInteger ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
@@ -246,11 +669,130 @@ benetag:readCounter
 benetag:authStatus
     a owl:ObjectProperty ;
     rdfs:label "Authentication Status"@en ;
-    rdfs:comment "The verdict of this scan (benetag:AuthStatus), beside the CBV disposition conformant / non_conformant of the inspecting event."@en ;
+    rdfs:comment "The verdict of this tap: the skos:notation of a benetag:AuthStatus as a bare string (verified, unknown_carrier, picc_invalid, mac_invalid, uid_mismatch, replay; verification_unavailable only in an answer, never in an EPCIS event), beside the CBV disposition conformant / non_conformant of the inspecting event."@en ;
     rdfs:range benetag:AuthStatus ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Reason-bearing outcome of a carrier check. No GS1, SEMICeu, or schema.org equivalent."@en .
+    skos:note "Reason-bearing outcome of a carrier check. No GS1, SEMICeu, or schema.org equivalent. Declared as an object property since 0.9.9; the published standard context leaves its value a plain string, which is how stored events carry it."@en .
+
+benetag:securityLevel
+    a owl:DatatypeProperty ;
+    rdfs:label "Security Level"@en ;
+    rdfs:comment "The benetag:SecurityLevel this tap reached: a lower-case string token (linked, genuine_chip, dynamic_mac; see benetag:SecurityLevel)."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Strength of a carrier's proof at one tap. No GS1, SEMICeu, or schema.org equivalent; gs1:authenticitySecurityFeatureType names a static marking of the product."@en ;
+    rdfs:seeAlso gs1:authenticitySecurityFeatureType .
+
+benetag:tamperStatus
+    a owl:DatatypeProperty ;
+    rdfs:label "Tamper Status"@en ;
+    rdfs:comment "The tamper loop's state as this tap reported it: a lower-case string token (closed, open, opened_and_closed, invalid, not_enabled; see benetag:TamperState). Only for chips with a tamper loop; the disposition of the tap stays the verdict of the read."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Reading of a tamper loop. No GS1, SEMICeu, or schema.org equivalent; gs1:PackagingFunctionCode-TAMPER_EVIDENT names a packaging function, not its state."@en ;
+    rdfs:seeAlso gs1:PackagingFunctionCode-TAMPER_EVIDENT .
+
+benetag:tappedIdentifier
+    a owl:DatatypeProperty ;
+    rdfs:label "Tapped Identifier"@en ;
+    rdfs:comment "The canonical GS1 Digital Link of the identifier the tapped carrier is bound to (https://id.gs1.org/...), the same value the EPCIS event names and the possession token carries as its identifier claim."@en ;
+    rdfs:domain benetag:Tap ;
+    rdfs:range xsd:anyURI ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/digital-link/> ;
+    skos:note "A GS1 Digital Link URI as a field of a verdict. schema:identifier is generic and allows text and PropertyValue; this field is always the canonical GS1 Digital Link."@en ;
+    rdfs:seeAlso schema:identifier .
+
+benetag:tappedAt
+    a owl:DatatypeProperty ;
+    rdfs:label "Tapped At"@en ;
+    rdfs:comment "When the tap was judged, ISO 8601 (the eventTime of the inspecting event, when recorded)."@en ;
+    rdfs:domain benetag:Tap ;
+    rdfs:range xsd:dateTime ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/epcis/> ;
+    skos:note "Time of a verdict. No GS1, SEMICeu, or schema.org property for it on a verdict; EPCIS eventTime is the same instant on the tap record."@en ;
+    rdfs:seeAlso epcis:eventTime .
+
+benetag:tapDisposition
+    a owl:DatatypeProperty ;
+    rdfs:label "Tap Disposition"@en ;
+    rdfs:comment "The bare CBV disposition of the tap record: conformant for verified, non_conformant for every other recorded status, absent for verification_unavailable. It describes the read, not the item."@en ;
+    rdfs:domain benetag:Tap ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/cbv/> ;
+    skos:note "CBV disposition value carried in a verdict, as EPCIS JSON-LD writes it (bare token)."@en ;
+    rdfs:seeAlso cbv:Disp-conformant ;
+    rdfs:seeAlso cbv:Disp-non_conformant .
+
+benetag:itemState
+    a owl:DatatypeProperty ;
+    rdfs:label "Item State"@en ;
+    rdfs:comment "The bare CBV disposition of the item's youngest EPCIS event other than a tap record (e.g. active, retail_sold, recalled, stolen): the value the resolver puts into the link context state:<disposition>."@en ;
+    rdfs:domain benetag:Tap ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/cbv/> ;
+    skos:note "CBV disposition value carried in a verdict (bare token)."@en ;
+    rdfs:seeAlso epcis:disposition .
+
+benetag:recordedAs
+    a owl:DatatypeProperty ;
+    rdfs:label "Recorded As"@en ;
+    rdfs:comment "The eventID of the inspecting event that recorded this tap, when one exists. A verified tap's eventID is deterministic (UUIDv5 of identifier|readCounter), so a repeated answer names the same event."@en ;
+    rdfs:domain benetag:Tap ;
+    rdfs:range xsd:anyURI ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/epcis/> ;
+    skos:note "Link from a verdict to its EPCIS record. No GS1, SEMICeu, or schema.org equivalent."@en ;
+    rdfs:seeAlso epcis:eventID .
+
+benetag:tapVerdict
+    a owl:ObjectProperty ;
+    rdfs:label "Tap Verdict"@en ;
+    rdfs:comment "Extension link relation type (RFC 8288, section 2.1.2): the target is the benetag:Tap verdict of the tap that requested the context resource. Sent in a Link header of the answer to a SUN scan, e.g. Link: <.../tap/urn:uuid:...>; rel=\"https://ref.openepcis.org/extensions/product/benetag/tapVerdict\"; type=\"application/ld+json\"."@en ;
+    rdfs:range benetag:Tap ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.rfc-editor.org/rfc/rfc8288> ;
+    skos:note "IANA registers no relation for a verification verdict; an extension relation is an IRI, hyphen-free so it reads as a CURIE."@en .
+
+# =============================================================================
+# Possession proof (business events resting on a tap)
+# =============================================================================
+
+benetag:tapId
+    a owl:DatatypeProperty ;
+    rdfs:label "Tap Reference"@en ;
+    rdfs:comment "On a business event (accepting, receiving, repairing, inspecting, shipping, ...): the eventID of the verified inspecting event this action rests on. The party that captured the event held the item when it tapped; the tap id is single-use and bound to that party's identity by the verifier."@en ;
+    rdfs:domain benetag:PossessionProof ;
+    rdfs:range xsd:anyURI ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Physical proof of possession attached to a business step. No GS1, SEMICeu, or schema.org equivalent; CBV bizTransaction types name documents, not scans."@en .
+
+benetag:boundAt
+    a owl:DatatypeProperty ;
+    rdfs:label "Bound At"@en ;
+    rdfs:comment "When the tap was bound to the capturing party's identity (the moment possession and identity were paired), ISO 8601."@en ;
+    rdfs:domain benetag:PossessionProof ;
+    rdfs:range xsd:dateTime ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
+    skos:note "Binding timestamp of a possession proof. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:accountRef
+    a owl:DatatypeProperty ;
+    rdfs:label "Account Reference"@en ;
+    rdfs:comment "On a business event resting on a tap (accepting, report, repair, ...): an opaque, stable, pseudonymous reference to the platform account that captured it, sha256:<lower-case hex> of <issuer>|<subject> of the identity provider. Never a name or an e-mail address. It lets the platform recognise the same account again (an item this account already owns) without naming the person."@en ;
+    rdfs:domain benetag:PossessionProof ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://eur-lex.europa.eu/eli/reg/2016/679/oj> ;
+    skos:note "Pseudonymised account of a possession proof (GDPR Art. 4(5)). No GS1, SEMICeu, or schema.org equivalent; CBV source and destination name parties by PGLN, which a consumer does not have."@en .
 
 # =============================================================================
 # Profile properties (inside benetag:authProfile)
@@ -259,7 +801,7 @@ benetag:authStatus
 benetag:scheme
     a owl:ObjectProperty ;
     rdfs:label "Scheme"@en ;
-    rdfs:comment "The benetag:AuthScheme of the profile."@en ;
+    rdfs:comment "The benetag:AuthScheme of the profile, written as its skos:notation (e.g. ntag424-sdm)."@en ;
     rdfs:domain benetag:AuthProfile ;
     rdfs:range benetag:AuthScheme ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
@@ -309,7 +851,7 @@ benetag:piccEncrypted
 benetag:macInput
     a owl:ObjectProperty ;
     rdfs:label "MAC Input"@en ;
-    rdfs:comment "What the tag MACs besides the session (benetag:MacInput)."@en ;
+    rdfs:comment "What the tag MACs besides the session (benetag:MacInput), written as its skos:notation (none, enc_file_data)."@en ;
     rdfs:domain benetag:AuthProfile ;
     rdfs:range benetag:MacInput ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
@@ -319,7 +861,7 @@ benetag:macInput
 benetag:diversification
     a owl:DatatypeProperty ;
     rdfs:label "Key Diversification"@en ;
-    rdfs:comment "What the per-carrier keys derive from under the master key: identifier (the canonical GS1 Digital Link of any bound key, keys exist before the tag does) or uid (the chip, AN10922 classic)."@en ;
+    rdfs:comment "What the per-carrier keys derive from under the master key: a lower-case string token (identifier, uid; sgtin in key records written before 0.10.0; see benetag:Diversification)."@en ;
     rdfs:domain benetag:AuthProfile ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
@@ -338,24 +880,107 @@ benetag:urlTemplate
     rdfs:seeAlso schema:urlTemplate .
 
 # =============================================================================
-# Business events resting on a tap (bound possession)
+# Profiles (W3C Profiles Vocabulary) and services
 # =============================================================================
+# A service announces what it implements as a dcat:DataService with
+# dcterms:conformsTo one of the profiles below; an annotated linkset names the
+# same profile IRIs in the target attribute `profile` of a link. The default
+# GS1 linkset never carries the attribute (the GS1 linkset schema has
+# additionalProperties false); see benetag:AnnotatedLinksetProfile.
 
-benetag:tapId
-    a owl:DatatypeProperty ;
-    rdfs:label "Tap Reference"@en ;
-    rdfs:comment "On a business event (accepting, receiving, repairing, inspecting, shipping, ...): the eventID of the verified inspecting event this action rests on. The party that captured the event held the item when it tapped; the tap id is single-use and bound to that party's identity by the verifier."@en ;
-    rdfs:range xsd:anyURI ;
+benetag:ServiceProfile
+    a owl:Class ;
+    rdfs:subClassOf prof:Profile ;
+    rdfs:label "Service Profile"@en ;
+    rdfs:comment "A profile an HTTP service or a link target conforms to: what it accepts and what it answers. A service declares it as a dcat:DataService with dcterms:conformsTo the profile; an annotated linkset names it in the profile target attribute of the link."@en ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
-    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Physical proof of possession attached to a business step. No GS1, SEMICeu, or schema.org equivalent; CBV bizTransaction types name documents, not scans."@en .
+    dcterms:source <https://www.w3.org/TR/dx-prof/> ;
+    skos:note "Specialises prof:Profile for service interfaces. gs1:verificationService is bound to GS1 Lightweight Messaging and is not reused for a SUN verifier."@en ;
+    rdfs:seeAlso dcat:DataService ;
+    rdfs:seeAlso gs1:verificationService .
 
-benetag:boundAt
-    a owl:DatatypeProperty ;
-    rdfs:label "Bound At"@en ;
-    rdfs:comment "When the tap was bound to the capturing party's identity (the moment possession and identity were paired), ISO 8601."@en ;
-    rdfs:range xsd:dateTime ;
+benetag:SunVerifierProfile
+    a prof:Profile , benetag:ServiceProfile ;
+    rdfs:label "BeneTag SUN Verifier"@en ;
+    rdfs:comment "A resolver or verifier that judges a GS1 Digital Link URI carrying SUN parameters (picc, cmac) on the same request, answers with Cache-Control: no-store and the Structured Field headers Carrier-Auth-Status (sf-token, a benetag:AuthStatus notation; further information as parameters, e.g. ;level=dynamic_mac;tamper=closed), Carrier-Read-Counter (sf-integer, when the PICC data was readable: verified, replay, uid_mismatch) and Carrier-Tap-Token (compact JWS, only for verified with HTTP 200), records the tap as an inspecting ObjectEvent and strips the SUN parameters before forwarding a query string. An absent Carrier-Auth-Status means the request was no SUN scan or was not judged."@en ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
-    dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
-    skos:note "Binding timestamp of a possession proof. No GS1, SEMICeu, or schema.org equivalent."@en .
+    dcterms:source <https://www.rfc-editor.org/rfc/rfc9651> ;
+    prof:isProfileOf <https://ref.gs1.org/standards/resolver/> ;
+    prof:hasToken "benetag-sun-verifier" ;
+    prof:hasResource [
+        a prof:ResourceDescriptor ;
+        prof:hasRole role:specification ;
+        dcterms:format "text/markdown" ;
+        prof:hasArtifact <https://github.com/openepcis/openepcis-dpp-ready/blob/main/extensions/product/benetag/README.md#http-headers>
+    ] ;
+    skos:note "HTTP interface profile. No GS1, SEMICeu, or schema.org equivalent."@en .
 
+benetag:PossessionTokenProfile
+    a prof:Profile , benetag:ServiceProfile ;
+    rdfs:label "BeneTag Possession Token"@en ;
+    rdfs:comment "The claims of the tokens a verified tap becomes: a tap token (carrier_kind tap) for a transient possessor, and a bound token (carrier_kind bound) for a signed-in account. The item claims are flat top-level claims so that document-level security can substitute them."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.rfc-editor.org/rfc/rfc7519> ;
+    prof:isProfileOf <https://www.rfc-editor.org/rfc/rfc7519> ;
+    prof:hasToken "benetag-possession-token" ;
+    prof:hasResource [
+        a prof:ResourceDescriptor ;
+        prof:hasRole role:specification ;
+        dcterms:format "text/markdown" ;
+        prof:hasArtifact <https://github.com/openepcis/openepcis-dpp-ready/blob/main/extensions/product/benetag/README.md#token-claims>
+    ] ;
+    skos:note "Token claim profile. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:TapVerdictProfile
+    a prof:Profile , benetag:ServiceProfile ;
+    rdfs:label "BeneTag Tap Verdict"@en ;
+    rdfs:comment "A JSON-LD resource per tap id that answers one tap as a benetag:Tap, under the benetag context, advertised with a Link header of relation benetag:tapVerdict."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.w3.org/TR/json-ld11/> ;
+    prof:isProfileOf <https://www.w3.org/TR/json-ld11/> ;
+    prof:hasToken "benetag-tap-verdict" ;
+    prof:hasResource [
+        a prof:ResourceDescriptor ;
+        prof:hasRole role:specification ;
+        dcterms:format "text/markdown" ;
+        prof:hasArtifact <https://github.com/openepcis/openepcis-dpp-ready/blob/main/extensions/product/benetag/README.md#tap-verdict>
+    ] ;
+    prof:hasResource [
+        a prof:ResourceDescriptor ;
+        prof:hasRole role:vocabulary ;
+        dcterms:format "application/ld+json" ;
+        prof:hasArtifact <https://ref.openepcis.org/extensions/product/benetag/benetag-context.jsonld>
+    ] ;
+    skos:note "Verdict resource profile. No GS1, SEMICeu, or schema.org equivalent."@en .
+
+benetag:AnnotatedLinksetProfile
+    a prof:Profile ;
+    rdfs:label "BeneTag Annotated Linkset"@en ;
+    rdfs:comment "A linkset (RFC 9264) served only on request, with Accept: application/linkset+json; profile=\"https://ref.openepcis.org/extensions/product/benetag/AnnotatedLinksetProfile\" (RFC 9264, section 5). It equals the default GS1 linkset plus ONE target attribute, profile: an array of profile IRIs the link target conforms to, in the shape of an RFC 9264 extension target attribute. The default GS1 linkset stays exactly GS1-schema-valid and never carries it."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://www.rfc-editor.org/rfc/rfc9264> ;
+    prof:isProfileOf <https://www.rfc-editor.org/rfc/rfc9264> ;
+    prof:hasToken "benetag-annotated-linkset" ;
+    prof:hasResource [
+        a prof:ResourceDescriptor ;
+        prof:hasRole role:specification ;
+        dcterms:format "text/markdown" ;
+        prof:hasArtifact <https://github.com/openepcis/openepcis-dpp-ready/blob/main/extensions/product/benetag/README.md#annotated-linkset>
+    ] ;
+    skos:note "Linkset profile. The GS1 linkset schema sets additionalProperties false, so the attribute lives only in this requested profile."@en .
+
+benetag:LinkContextProfile
+    a prof:Profile ;
+    rdfs:label "BeneTag Link Contexts"@en ;
+    rdfs:comment "Link contexts a resolver selects links by after a SUN scan: auth:<AuthStatus notation> and state:<bare CBV disposition of the item>, tried as {auth, state}, then {auth}, then the context the request named. A carrier context is earned by the scan and never honoured from the request. The contexts are declared in the resolver description file (GS1-Conformant Resolver Standard, section 2.5.6)."@en ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
+    dcterms:source <https://ref.gs1.org/standards/resolver/> ;
+    prof:isProfileOf <https://ref.gs1.org/standards/resolver/> ;
+    prof:hasToken "benetag-link-contexts" ;
+    prof:hasResource [
+        a prof:ResourceDescriptor ;
+        prof:hasRole role:specification ;
+        dcterms:format "text/markdown" ;
+        prof:hasArtifact <https://github.com/openepcis/openepcis-dpp-ready/blob/main/extensions/product/benetag/README.md#link-contexts>
+    ] ;
+    skos:note "Link selection profile. No GS1, SEMICeu, or schema.org equivalent."@en .

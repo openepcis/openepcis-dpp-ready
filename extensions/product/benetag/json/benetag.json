@@ -2,7 +2,7 @@
   "namespace": "https://ref.openepcis.org/extensions/product/benetag/",
   "version": "0.15.1",
   "title": "BeneTag Carrier Authentication Vocabulary",
-  "description": "Product extension of BeneTag by benelog, not a regulation module. Terms for binding a physical data carrier (an NFC chip, a RAIN RFID\ntag, a signed QR code) to a GS1 identifier through EPCIS events, publishing the carrier's\nauthentication keys to authorised parties, and recording each authenticated scan.\n\nAny GS1 key the Digital Link resolver resolves can be bound: SGTIN, LGTIN and GTIN (01),\nITIP (8006), SSCC (00), GLN with or without extension (414, 254), party GLN (417), GRAI\n(8003), GIAI (8004), GDTI (253), GINC (401), GSIN (402), GCN (255), CPID (8010, 8011) and\nGMN (8013). GSRN (8017, 8018) is excluded: it identifies a person. The identifier is always\nthe canonical Digital Link (https://id.gs1.org/<ai>/<key>[/<qualifier>/<value>]). An\ninstance (an SGTIN, an SSCC, a GIAI, a GLN with extension, ...) stands in epcList and has\none carrier at a time: the youngest encoding wins. A class (GTIN, LGTIN, ITIP, CPID, a\nGRAI/GDTI/GCN without serial, GMN) stands in quantityList as epcClass, a GLN or party GLN\nin epcList; classes and places bind every encoded carrier (many labels of one lot, many\ntags at one site).\n\nToday the vocabulary covers NTAG 424 DNA Secure Unique NFC (SUN / Secure Dynamic Messaging,\nNXP AN12196): the tag mirrors encrypted PICC data and a CMAC into the Digital Link URL it\nemits, and a verifier that holds the tag's keys can prove the chip is genuine and the URL\nwas not copied. RAIN RFID (ISO/IEC 29167 tag authentication) and signed QR codes reuse the\nsame profile and status terms with their own scheme.\n\nEPCIS 2.0 Extension:\nThis vocabulary is an EPCIS 2.0 extension per Section 12.3. Declare it using:\n  GS1-Extensions: benetag=https://ref.openepcis.org/extensions/product/benetag/\n\nEvent lifecycle:\n- reserving (ObjectEvent ADD, brand owner): the identifier and, sealed, its per-identifier SDM\n  keys (benetag:sdmMetaReadKey, benetag:sdmFileReadKey), the key reference and the profile.\n- encoding (TransactionEvent, labeller, CBV encoding): the chip UID bound to the identifier.\n- commissioning (ObjectEvent ADD, manufacturer): nothing carrier-specific.\n- inspecting (ObjectEvent OBSERVE, resolver): each authenticated scan with its read counter\n  and verdict, disposition conformant or non_conformant.\n\nKey fields are stored sealed: enc:a256gcm:<kid>:<base64url(nonce || ciphertext || tag)>,\nAES-256-GCM under the wrapping key the benetag:keyRef names, with the canonical identifier\nas associated data. Document-level security decides who sees the event; the wrapping key\ndecides who can use it.\n\nGS1 Web Vocabulary and schema.org have no terms for carrier binding or carrier\nauthentication keys; GS1 General Specifications call the physical medium a \"data carrier\".\n\nReferences:\n- NXP AN12196, NTAG 424 DNA and NTAG 424 DNA TagTamper features and hints\n- NXP AN10922, Symmetric key diversifications\n- GS1 General Specifications, section 2 (data carriers)\n- ISO/IEC 29167 (RAIN RFID tag authentication)",
+  "description": "BeneTag is benelog's freely available approach (Apache-2.0) to bind NFC data carriers to GS1 identifiers on the GS1 Digital Link, publish their verification keys as sealed EPCIS extension fields and record each verified tap as an EPCIS 2.0 event. It is not a GS1 standard.\n\nProduct extension of BeneTag by benelog, not a regulation module. Terms for binding a physical\ndata carrier (an NFC chip; reserved: a RAIN RFID tag, a signed QR code) to a GS1 identifier\nthrough EPCIS events, publishing the carrier's authentication keys to authorised parties,\nrecording each tap, and answering it.\n\nAny GS1 key the GS1 Digital Link resolver resolves can be bound: SGTIN, LGTIN and GTIN (01),\nITIP (8006), SSCC (00), GLN with or without extension (414, 254), party GLN (417), GRAI\n(8003), GIAI (8004), GDTI (253), GINC (401), GSIN (402), GCN (255), CPID (8010, 8011) and\nGMN (8013). GSRN (8017, 8018) is excluded: it identifies a person. The identifier is always\nthe canonical GS1 Digital Link (https://id.gs1.org/<ai>/<key>[/<qualifier>/<value>]). An\ninstance (an SGTIN, an SSCC, a GIAI, a GLN with extension, ...) stands in epcList and has\none carrier at a time: the youngest encoding wins (benetag:BindingSingle). A class (GTIN,\nLGTIN, ITIP, CPID, a GRAI/GDTI/GCN without serial, GMN) stands in quantityList as epcClass,\na GLN or party GLN in epcList; classes and places bind every encoded carrier\n(benetag:BindingMultiple).\n\nToday the verifier covers NTAG 424 DNA Secure Unique NFC (SUN / Secure Dynamic Messaging,\nNXP AN12196): the tag mirrors encrypted PICC data and a CMAC into the GS1 Digital Link URI\nit emits, and a verifier that holds the tag's keys can prove the chip is genuine and the URI\nwas not copied. Other chips reach the level their silicon allows (benetag:SecurityLevel,\nbenetag:ChipModel): a static link, a genuine chip with an originality signature, or a MAC\nnew on every tap.\n\nEPCIS 2.0 Extension:\nThis vocabulary is an EPCIS 2.0 extension per Section 12.3. Declare it using:\n  GS1-Extensions: benetag=https://ref.openepcis.org/extensions/product/benetag/\n\nEvent lifecycle:\n- reserving (ObjectEvent ADD, CBV reserving / reserved, owner of the key): the identifier and,\n  sealed, its per-identifier SDM keys, the key reference and the profile (benetag:KeyRecord).\n- encoding (TransactionEvent ADD, CBV encoding / encoded, labeller, bizTransaction prodorder):\n  the chip UID bound to the identifier (benetag:Binding).\n- commissioning (ObjectEvent ADD, manufacturer): nothing carrier-specific; the tag's own\n  GIAI may be commissioned, installed on and removed from its item, and retired.\n- inspecting (ObjectEvent OBSERVE, verifier): the tap record, with read counter, verdict and,\n  where the chip reports it, the tamper status; disposition conformant or non_conformant\n  describes the read, not the item.\n- business steps resting on a tap (accepting, receiving, repairing, shipping, ...): the tap\n  reference, the binding time and the pseudonymous account (benetag:PossessionProof).\n\nA tap record belongs only to the product owner (gs1:brandOwner; CBV owning_party): the\nmaster-data owner of the GTIN or, without one, the party whose stamped GS1 Company Prefix is\nthe longest prefix of the key. Its capturing identity (EPCIS userID) is the platform's\nverifier, not the person who tapped.\n\nKey fields are stored sealed: enc:a256gcm:<kid>:<base64url(nonce || ciphertext || tag)>,\nAES-256-GCM under the wrapping key the benetag:keyRef names, with the canonical identifier\nas associated data. Document-level security decides who sees the event; the wrapping key\ndecides who can use it.\n\nThe answer to a tap is benetag:Tap, a JSON-LD verdict resource, and HTTP response headers\n(Carrier-Auth-Status, Carrier-Read-Counter, Carrier-Tap-Token; RFC 9651 Structured Fields).\nServices and link targets declare what they implement with W3C Profiles Vocabulary profiles\n(benetag:SunVerifierProfile, benetag:PossessionTokenProfile, benetag:TapVerdictProfile,\nbenetag:AnnotatedLinksetProfile, benetag:LinkContextProfile).\n\nGS1 Web Vocabulary describes authenticity features of a product (gs1:AuthenticityDetails,\ngs1:authenticity, gs1:authenticitySecurityFeatureType) with static security markings\n(gs1:SecurityMarking: hologram, microprinting, UV ink, watermark), and packaging functions\nsuch as gs1:PackagingFunctionCode-TAMPER_EVIDENT. It has no terms for binding a data carrier\nto an identifier, for carrier keys, for the verdict of a cryptographic tap or for a tamper\nloop read through a MAC; the vocabulary anchors to the GS1 terms with skos:relatedMatch and\nrdfs:seeAlso only. GS1 General Specifications call the physical medium a \"data carrier\".\n\nReferences:\n- NXP AN12196, NTAG 424 DNA and NTAG 424 DNA TagTamper features and hints\n- NXP AN10922, Symmetric key diversifications\n- NXP AN12998, NTAG 223 DNA and NTAG 224 DNA features and hints\n- GS1 General Specifications (data carriers; change notice 25-282, section 4.15.3, NFC)\n- GS1-Conformant Resolver Standard (link contexts, resolver description file, query strings)\n- GS1 EPCIS 2.0 and CBV 2.0\n- RFC 9264 (Linkset), RFC 8288 (Web Linking), RFC 9651 (Structured Field Values for HTTP),\n  RFC 7515 (JSON Web Signature), RFC 6648 (deprecating the X- prefix)\n- W3C Profiles Vocabulary, W3C DCAT 3\n- ISO/IEC 29167 (RAIN RFID tag authentication)",
   "classes": [
     {
       "id": "https://ref.openepcis.org/extensions/product/benetag/AuthProfile",
@@ -12,22 +12,93 @@
       "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
-      "id": "https://ref.openepcis.org/extensions/product/benetag/Verification",
-      "localName": "Verification",
-      "label": "Carrier Verification",
-      "comment": "The answer of a verifier to one scan: identifier, status, read counter and key reference.",
+      "id": "https://ref.openepcis.org/extensions/product/benetag/Binding",
+      "localName": "Binding",
+      "label": "Carrier Binding",
+      "comment": "An EPCIS event that names the chip bound to an identifier: the encoding TransactionEvent (benetag:uid, benetag:carrierType) and the tag's own commissioning, association (installing, removing) and retirement events (benetag:tag).",
       "seeAlso": [
+        "https://ref.gs1.org/cbv/BizStep-encoding"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/Carrier",
+      "localName": "Carrier",
+      "label": "Data Carrier",
+      "comment": "The physical tag bound to a GS1 identifier: a chip of a benetag:ChipModel with its UID (benetag:uid), identified on its own as a GIAI under the labeller's GS1 Company Prefix with the chip UID as individual asset reference (benetag:tag).",
+      "seeAlso": [
+        "https://ref.gs1.org/voc/Product"
+      ],
+      "source": "https://ref.gs1.org/standards/genspecs/"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/KeyRecord",
+      "localName": "KeyRecord",
+      "label": "Carrier Key Record",
+      "comment": "An EPCIS event that carries a carrier's sealed keys for one identifier (the reserving ObjectEvent, or a re-keying event of the same shape): benetag:keyRef, benetag:authProfile, benetag:sdmMetaReadKey, benetag:sdmFileReadKey. A verifier takes the youngest.",
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/ObjectEvent"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/PossessionProof",
+      "localName": "PossessionProof",
+      "label": "Possession Proof",
+      "comment": "A business event (accepting, receiving, repairing, inspecting, shipping, ...) that rests on a verified tap bound to the acting account: benetag:tapId, benetag:boundAt, benetag:accountRef. The party that captured it held the item when it tapped.",
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/Tap",
+      "localName": "Tap",
+      "label": "Tap Verdict",
+      "comment": "The answer to one tap, published as a JSON-LD resource per tap id: the tapped identifier, when, the verdict, the security level, the tamper status, the read counter and key reference, the tap's CBV disposition, the item's state and, when the tap was recorded, the eventID of its inspecting event. Not a synonym for the EPCIS event: a verdict exists also for taps that are never recorded (verification_unavailable).",
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/ObjectEvent",
         "https://schema.org/CheckAction"
       ],
       "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/Verification",
+      "localName": "Verification",
+      "label": "Carrier Verification",
+      "comment": "Former name of benetag:Tap (0.9.9 to 0.15.x), kept as an equivalent class so documents typed with it keep their meaning. Use benetag:Tap.",
+      "seeAlso": [
+        "https://schema.org/CheckAction"
+      ],
+      "equivalentClass": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
+      "deprecated": true
     }
   ],
   "properties": [
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/accountRef",
+      "localName": "accountRef",
+      "label": "Account Reference",
+      "comment": "On a business event resting on a tap (accepting, report, repair, ...): an opaque, stable, pseudonymous reference to the platform account that captured it, sha256:<lower-case hex> of <issuer>|<subject> of the identity provider. Never a name or an e-mail address. It lets the platform recognise the same account again (an item this account already owns) without naming the person.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/PossessionProof"
+      ],
+      "range": [
+        "xsd:string"
+      ],
+      "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "accessLevel": "Restricted",
+      "accessLevelRationale": "A pseudonymous account reference is personal data (GDPR Art. 4(5)); only the owner of the item and the platform need it.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/authProfile",
       "localName": "authProfile",
       "label": "Authentication Profile",
-      "comment": "The benetag:AuthProfile the keys of this event were written for.",
+      "comment": "The benetag:AuthProfile the keys of this key record were written for.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/KeyRecord"
+      ],
       "range": [
         "https://ref.openepcis.org/extensions/product/benetag/AuthProfile"
       ],
@@ -40,7 +111,7 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/authStatus",
       "localName": "authStatus",
       "label": "Authentication Status",
-      "comment": "The verdict of this scan (benetag:AuthStatus), beside the CBV disposition conformant / non_conformant of the inspecting event.",
+      "comment": "The verdict of this tap: the skos:notation of a benetag:AuthStatus as a bare string (verified, unknown_carrier, picc_invalid, mac_invalid, uid_mismatch, replay; verification_unavailable only in an answer, never in an EPCIS event), beside the CBV disposition conformant / non_conformant of the inspecting event.",
       "range": [
         "https://ref.openepcis.org/extensions/product/benetag/AuthStatus"
       ],
@@ -54,6 +125,9 @@
       "localName": "boundAt",
       "label": "Bound At",
       "comment": "When the tap was bound to the capturing party's identity (the moment possession and identity were paired), ISO 8601.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/PossessionProof"
+      ],
       "range": [
         "xsd:dateTime"
       ],
@@ -66,9 +140,15 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/carrierType",
       "localName": "carrierType",
       "label": "Carrier Type",
-      "comment": "The chip or carrier product, e.g. NTAG424DNA, NTAG424DNA-TT.",
+      "comment": "The chip or carrier product as a free string, e.g. NTAG424DNA, NTAG424DNA-TT. A benetag:ChipModel's skos:notation or skos:altLabel; stored events carry NTAG424DNA.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Binding"
+      ],
       "range": [
         "xsd:string"
+      ],
+      "seeAlso": [
+        "https://ref.openepcis.org/extensions/product/benetag/ChipModel"
       ],
       "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
       "accessLevel": "Restricted",
@@ -76,10 +156,26 @@
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/deviceID",
+      "localName": "deviceID",
+      "label": "Acting Device",
+      "comment": "The GIAI of the device that acted (the labeller's phone, an encoder), as a GS1 Digital Link, on lifecycle events. Named even when the device measured nothing; when it did, the same GIAI is the deviceID of the event's sensorMetadata.",
+      "range": [
+        "xsd:anyURI"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/deviceID"
+      ],
+      "source": "https://ref.gs1.org/standards/epcis/",
+      "accessLevel": "Restricted",
+      "accessLevelRationale": "The acting device (often a person's phone) is operational detail of the labeller and can single out who acted; the owner and the platform need it.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/diversification",
       "localName": "diversification",
       "label": "Key Diversification",
-      "comment": "What the per-carrier keys derive from under the master key: identifier (the canonical GS1 Digital Link of any bound key, keys exist before the tag does) or uid (the chip, AN10922 classic).",
+      "comment": "What the per-carrier keys derive from under the master key: a lower-case string token (identifier, uid; sgtin in key records written before 0.10.0; see benetag:Diversification).",
       "domain": [
         "https://ref.openepcis.org/extensions/product/benetag/AuthProfile"
       ],
@@ -108,10 +204,29 @@
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/itemState",
+      "localName": "itemState",
+      "label": "Item State",
+      "comment": "The bare CBV disposition of the item's youngest EPCIS event other than a tap record (e.g. active, retail_sold, recalled, stolen): the value the resolver puts into the link context state:<disposition>.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "range": [
+        "xsd:string"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/disposition"
+      ],
+      "source": "https://ref.gs1.org/standards/cbv/",
+      "accessLevel": "Public",
+      "accessLevelRationale": "The item's state selects the links a scanner is sent to (state:<disposition>), e.g. a recall page; the answer reveals it anyway.",
+      "accessLevelSource": "https://ref.gs1.org/standards/resolver/"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/keyRef",
       "localName": "keyRef",
       "label": "Key Reference",
-      "comment": "Names the wrapping key (kid) that sealed the key fields of this event, e.g. benelog/lot-2026-10/k1. Rotation is a new kid; old events stay readable while the old key is kept.",
+      "comment": "Names the wrapping key (kid) that sealed the key fields of a key record, e.g. benelog/lot-2026-10/k1, and, on a tap record and a verdict, the key record that judged the tap. Rotation is a new kid; old events stay readable while the old key is kept.",
       "range": [
         "xsd:string"
       ],
@@ -124,7 +239,7 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/macInput",
       "localName": "macInput",
       "label": "MAC Input",
-      "comment": "What the tag MACs besides the session (benetag:MacInput).",
+      "comment": "What the tag MACs besides the session (benetag:MacInput), written as its skos:notation (none, enc_file_data).",
       "domain": [
         "https://ref.openepcis.org/extensions/product/benetag/AuthProfile"
       ],
@@ -150,6 +265,22 @@
       "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
       "accessLevel": "Restricted",
       "accessLevelRationale": "Part of the authentication profile.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/nfcForumType",
+      "localName": "nfcForumType",
+      "label": "NFC Forum Type",
+      "comment": "The NFC Forum tag type of a chip model.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/ChipModel"
+      ],
+      "range": [
+        "https://ref.openepcis.org/extensions/product/benetag/NfcForumType"
+      ],
+      "source": "NFC Forum Type 2, Type 4 and Type 5 Tag Technical Specifications",
+      "accessLevel": "Public",
+      "accessLevelRationale": "Published chip fact from the manufacturer's data sheet.",
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
@@ -185,10 +316,26 @@
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/reachableSecurityLevel",
+      "localName": "reachableSecurityLevel",
+      "label": "Reachable Security Level",
+      "comment": "The highest benetag:SecurityLevel a tap of a chip model can reach when the chip is provisioned for it.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/ChipModel"
+      ],
+      "range": [
+        "https://ref.openepcis.org/extensions/product/benetag/SecurityLevel"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
+      "accessLevel": "Public",
+      "accessLevelRationale": "Follows from published chip facts; says what any tag of the model can prove at most.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/readCounter",
       "localName": "readCounter",
       "label": "Read Counter",
-      "comment": "The carrier's read counter as the scan revealed it (SDMReadCtr). The verifier refuses a counter that did not advance past the last recorded scan.",
+      "comment": "The carrier's read counter as the tap revealed it (SDMReadCtr). The verifier refuses a counter that did not advance past the last recorded scan.",
       "range": [
         "xsd:nonNegativeInteger"
       ],
@@ -198,10 +345,29 @@
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/recordedAs",
+      "localName": "recordedAs",
+      "label": "Recorded As",
+      "comment": "The eventID of the inspecting event that recorded this tap, when one exists. A verified tap's eventID is deterministic (UUIDv5 of identifier|readCounter), so a repeated answer names the same event.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "range": [
+        "xsd:anyURI"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/eventID"
+      ],
+      "source": "https://ref.gs1.org/standards/epcis/",
+      "accessLevel": "Restricted",
+      "accessLevelRationale": "The eventID leads to the tap record, which is scan history of the item.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/scheme",
       "localName": "scheme",
       "label": "Scheme",
-      "comment": "The benetag:AuthScheme of the profile.",
+      "comment": "The benetag:AuthScheme of the profile, written as its skos:notation (e.g. ntag424-sdm).",
       "domain": [
         "https://ref.openepcis.org/extensions/product/benetag/AuthProfile"
       ],
@@ -218,6 +384,9 @@
       "localName": "sdmFileReadKey",
       "label": "SDM File Read Key",
       "comment": "K_SDMFileRead of the carrier bound to the event's identifier, sealed (enc:a256gcm:<kid>:...). Derives the session MAC key that verifies the mirrored CMAC. The event that carries it is the key record; a verifier takes the youngest.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/KeyRecord"
+      ],
       "range": [
         "xsd:string"
       ],
@@ -232,6 +401,9 @@
       "localName": "sdmMetaReadKey",
       "label": "SDM Meta Read Key",
       "comment": "K_SDMMetaRead of the carrier bound to the event's identifier, sealed (enc:a256gcm:<kid>:...). Decrypts the mirrored PICC data. One identifier per event, or absent when the file-read key serves both purposes.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/KeyRecord"
+      ],
       "range": [
         "xsd:string"
       ],
@@ -242,10 +414,100 @@
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/securityLevel",
+      "localName": "securityLevel",
+      "label": "Security Level",
+      "comment": "The benetag:SecurityLevel this tap reached: a lower-case string token (linked, genuine_chip, dynamic_mac; see benetag:SecurityLevel).",
+      "range": [
+        "xsd:string"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/voc/authenticitySecurityFeatureType"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
+      "accessLevel": "Public",
+      "accessLevelRationale": "The level is part of the answer the scanner receives (verlinkt, echter Chip, verifiziert); it reveals nothing about keys.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tag",
+      "localName": "tag",
+      "label": "Tag Identifier",
+      "comment": "The tag's own GS1 identifier, a GIAI under the labeller's GS1 Company Prefix with the chip UID as individual asset reference (https://id.gs1.org/8004/<prefix><UID>), on the events that attach the tag to its item or take it off (CBV installing, removing).",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Binding"
+      ],
+      "range": [
+        "xsd:anyURI"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/childEPCs"
+      ],
+      "source": "https://ref.gs1.org/standards/genspecs/",
+      "accessLevel": "Restricted",
+      "accessLevelRationale": "The tag's GIAI carries the chip UID; like the UID it lets a party track the physical carrier across readers.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tamperStatus",
+      "localName": "tamperStatus",
+      "label": "Tamper Status",
+      "comment": "The tamper loop's state as this tap reported it: a lower-case string token (closed, open, opened_and_closed, invalid, not_enabled; see benetag:TamperState). Only for chips with a tamper loop; the disposition of the tap stays the verdict of the read.",
+      "range": [
+        "xsd:string"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/voc/PackagingFunctionCode-TAMPER_EVIDENT"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
+      "accessLevel": "Public",
+      "accessLevelRationale": "Whether a seal was opened is part of the answer the scanner receives and what the holder of the item can see on it.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tamperSupport",
+      "localName": "tamperSupport",
+      "label": "Tamper Support",
+      "comment": "How a chip model reports a tamper loop.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/ChipModel"
+      ],
+      "range": [
+        "https://ref.openepcis.org/extensions/product/benetag/TamperSupport"
+      ],
+      "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
+      "accessLevel": "Public",
+      "accessLevelRationale": "Published chip fact from the manufacturer's data sheet.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tapDisposition",
+      "localName": "tapDisposition",
+      "label": "Tap Disposition",
+      "comment": "The bare CBV disposition of the tap record: conformant for verified, non_conformant for every other recorded status, absent for verification_unavailable. It describes the read, not the item.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "range": [
+        "xsd:string"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/cbv/Disp-conformant",
+        "https://ref.gs1.org/cbv/Disp-non_conformant"
+      ],
+      "source": "https://ref.gs1.org/standards/cbv/",
+      "accessLevel": "Public",
+      "accessLevelRationale": "The pass/fail of the read restates the verdict, which is Public.",
+      "accessLevelSource": "https://ref.gs1.org/standards/cbv/"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/tapId",
       "localName": "tapId",
       "label": "Tap Reference",
       "comment": "On a business event (accepting, receiving, repairing, inspecting, shipping, ...): the eventID of the verified inspecting event this action rests on. The party that captured the event held the item when it tapped; the tap id is single-use and bound to that party's identity by the verifier.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/PossessionProof"
+      ],
       "range": [
         "xsd:anyURI"
       ],
@@ -255,15 +517,69 @@
       "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tappedAt",
+      "localName": "tappedAt",
+      "label": "Tapped At",
+      "comment": "When the tap was judged, ISO 8601 (the eventTime of the inspecting event, when recorded).",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "range": [
+        "xsd:dateTime"
+      ],
+      "seeAlso": [
+        "https://ref.gs1.org/epcis/eventTime"
+      ],
+      "source": "https://ref.gs1.org/standards/epcis/",
+      "accessLevel": "Restricted",
+      "accessLevelRationale": "When an item was tapped is scan history of the item; the scanner knows it anyway.",
+      "accessLevelSource": "https://www.nxp.com/docs/en/application-note/AN12196.pdf"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tappedIdentifier",
+      "localName": "tappedIdentifier",
+      "label": "Tapped Identifier",
+      "comment": "The canonical GS1 Digital Link of the identifier the tapped carrier is bound to (https://id.gs1.org/...), the same value the EPCIS event names and the possession token carries as its identifier claim.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "range": [
+        "xsd:anyURI"
+      ],
+      "seeAlso": [
+        "https://schema.org/identifier"
+      ],
+      "source": "https://ref.gs1.org/standards/digital-link/",
+      "accessLevel": "Public",
+      "accessLevelRationale": "The identifier is the GS1 Digital Link the tag itself emits; the scanner already holds it.",
+      "accessLevelSource": "https://ref.gs1.org/standards/digital-link/"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/tapVerdict",
+      "localName": "tapVerdict",
+      "label": "Tap Verdict",
+      "comment": "Extension link relation type (RFC 8288, section 2.1.2): the target is the benetag:Tap verdict of the tap that requested the context resource. Sent in a Link header of the answer to a SUN scan, e.g. Link: <.../tap/urn:uuid:...>; rel=\"https://ref.openepcis.org/extensions/product/benetag/tapVerdict\"; type=\"application/ld+json\".",
+      "range": [
+        "https://ref.openepcis.org/extensions/product/benetag/Tap"
+      ],
+      "source": "https://www.rfc-editor.org/rfc/rfc8288",
+      "accessLevel": "Public",
+      "accessLevelRationale": "A link relation in the answer to the scanner; the verdict it points to carries its own tiers per field.",
+      "accessLevelSource": "https://www.rfc-editor.org/rfc/rfc8288"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/product/benetag/uid",
       "localName": "uid",
       "label": "Carrier UID",
       "comment": "The chip's unique identifier in upper-case hex (7 bytes for NTAG 424 DNA, e.g. 04DE5F1EACC040), bound to the event's identifier at encoding. A verifier compares it with the UID the PICC data reveals.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/product/benetag/Binding"
+      ],
       "range": [
         "xsd:string"
       ],
       "seeAlso": [
-        "https://ref.gs1.org/voc/hasSerialNumber"
+        "https://ref.openepcis.org/extensions/product/benetag/tag"
       ],
       "source": "https://www.nxp.com/docs/en/application-note/AN12196.pdf",
       "accessLevel": "Restricted",
@@ -295,13 +611,37 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/AuthScheme",
       "localName": "AuthScheme",
       "label": "Carrier Authentication Scheme",
-      "comment": "How a carrier proves itself at a scan.",
+      "comment": "How a carrier proves itself at a tap. Values are the string tokens given by skos:notation; ntag424-sdm is verified today, the others are reserved for the chips of benetag:ChipModel and other carriers.",
       "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/IcodeDnaTam1",
+          "localName": "IcodeDnaTam1",
+          "label": "ICODE DNA TAM1 Challenge-Response",
+          "comment": "NXP ICODE DNA tag authentication TAM1 (ISO/IEC 29167-10, AES-128): the platform issues a challenge through the app and checks the answer; the key never leaves the backend. No MAC in the URL. Reserved; reaches benetag:SecurityLevelDynamicMac."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/NdefLink",
+          "localName": "NdefLink",
+          "label": "Plain NDEF Link",
+          "comment": "A static GS1 Digital Link URI record without any proof: copyable. Reserved; benetag:SecurityLevelLinked."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag22xSun",
+          "localName": "Ntag22xSun",
+          "label": "NTAG 22x DNA SUN CMAC",
+          "comment": "NXP NTAG 223 DNA and NTAG 224 DNA: a CMAC over the chip UID and the NFC counter (and, with StatusDetect, the tamper status), UID and counter mirrored in clear (AN12998). Reserved; reaches benetag:SecurityLevelDynamicMac."
+        },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag424Sdm",
           "localName": "Ntag424Sdm",
           "label": "NTAG 424 DNA Secure Dynamic Messaging",
-          "comment": "NXP NTAG 424 DNA Secure Unique NFC: encrypted PICC data and a truncated CMAC mirrored into the URL (AN12196)."
+          "comment": "NXP NTAG 424 DNA Secure Unique NFC: encrypted PICC data and a truncated CMAC mirrored into the URL (AN12196). Reaches benetag:SecurityLevelDynamicMac."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/OriginalitySignature",
+          "localName": "OriginalitySignature",
+          "label": "Originality Signature",
+          "comment": "The chip manufacturer's ECDSA signature over the chip UID, read by an app and compared with the UID registered at encoding. Static, so it can be emulated. Reserved; reaches benetag:SecurityLevelGenuineChip."
         },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/QrSigned",
@@ -321,43 +661,225 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/AuthStatus",
       "localName": "AuthStatus",
       "label": "Carrier Authentication Status",
-      "comment": "The verdict of one authenticated scan of a data carrier, as the verifier records it in the inspecting event and answers it to the scanner.",
+      "comment": "The verdict of one tap of a data carrier, as the verifier records it in the inspecting event and answers it to the scanner. Values are the lower-case string tokens given by skos:notation.",
       "values": [
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/MacInvalid",
           "localName": "MacInvalid",
           "label": "MAC Invalid",
-          "comment": "PICC data decrypted but the MAC did not match the file-read key: wrong key or tampered URL."
+          "comment": "PICC data decrypted but the MAC did not match the file-read key: wrong key or tampered URL. Disposition non_conformant."
         },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/PiccInvalid",
           "localName": "PiccInvalid",
           "label": "PICC Data Invalid",
-          "comment": "The mirrored PICC data did not decrypt to a chip UID and read counter under the meta-read key: wrong key, foreign carrier or malformed URL."
+          "comment": "The mirrored PICC data did not decrypt to a chip UID and read counter under the meta-read key: wrong key, foreign carrier or malformed URL. Disposition non_conformant."
         },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/Replay",
           "localName": "Replay",
           "label": "Replay",
-          "comment": "Cryptographically fine, but the read counter did not advance past the last recorded scan: a copied URL (photographed tap, cloned code)."
+          "comment": "Cryptographically fine, but the read counter did not advance past the last recorded scan: a copied URL (photographed tap, cloned code). Disposition non_conformant."
         },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/UidMismatch",
           "localName": "UidMismatch",
           "label": "UID Mismatch",
-          "comment": "The chip UID in the PICC data differs from the UID bound to the identifier at encoding."
+          "comment": "The chip UID in the PICC data differs from the UID bound to the identifier at encoding. Disposition non_conformant."
         },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/UnknownCarrier",
           "localName": "UnknownCarrier",
           "label": "Unknown Carrier",
-          "comment": "No key record exists for the identifier: never reserved, or not readable by this verifier."
+          "comment": "No key record exists for the identifier: never reserved, or not readable by this verifier. Disposition non_conformant."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/VerificationUnavailable",
+          "localName": "VerificationUnavailable",
+          "label": "Verification Unavailable",
+          "comment": "The verifier could not judge the tap (key store or repository unreachable). Appears only in the answer to the scanner (the Carrier-Auth-Status header and a benetag:Tap verdict), never in an EPCIS event, and maps to no CBV disposition: nothing was learned about the carrier."
         },
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/Verified",
           "localName": "Verified",
           "label": "Verified",
-          "comment": "PICC data decrypted, the MAC matched the carrier's key and the read counter advanced: a genuine carrier, scanned afresh."
+          "comment": "PICC data decrypted, the MAC matched the carrier's key and the read counter advanced: a genuine carrier, scanned afresh. Disposition conformant."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/BindingMode",
+      "localName": "BindingMode",
+      "label": "Binding Mode",
+      "comment": "How many carriers an identifier binds at a time, decided by the kind of GS1 key. Values are the string tokens given by skos:notation.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/BindingMultiple",
+          "localName": "BindingMultiple",
+          "label": "Multiple",
+          "comment": "A class or a place (GTIN, LGTIN, GLN, ...) binds every encoded carrier; a tap is accepted from any of them, and the chip UID bound at encoding tells them apart."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/BindingSingle",
+          "localName": "BindingSingle",
+          "label": "Single",
+          "comment": "An instance (SGTIN, SSCC, GIAI, GLN with extension, ...) has one carrier at a time: the youngest encoding event wins, re-labelling replaces the tag."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/CarrierKind",
+      "localName": "CarrierKind",
+      "label": "Carrier Token Kind",
+      "comment": "Which kind of possession token a verified tap became: the claim carrier_kind of the token. Values are the string tokens given by skos:notation.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/CarrierKindBound",
+          "localName": "CarrierKindBound",
+          "label": "Bound Token",
+          "comment": "A signed-in account handed in a tap token and received a token for itself with the item on top: who plus what, right now. The tap is consumed by the binding."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/CarrierKindTap",
+          "localName": "CarrierKindTap",
+          "label": "Tap Token",
+          "comment": "A short-lived token for a transient, anonymous possessor: whoever tapped may read the one item it holds."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/ChipModel",
+      "localName": "ChipModel",
+      "label": "Chip Model",
+      "comment": "An NFC chip product a carrier can be made of, with its NFC Forum type, its tamper support and the security level a tap of it can reach. skos:notation is the chip id the BeneTag app uses; skos:altLabel gives the designation a stored benetag:carrierType may carry. An open list.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/IcodeDna",
+          "localName": "IcodeDna",
+          "label": "ICODE DNA",
+          "comment": "NXP ICODE DNA (and NTAG 5 with the same UID bits): AES-128 tag authentication TAM1 (ISO/IEC 29167-10), originality signature, no MAC in the URL."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/IcodeSli",
+          "localName": "IcodeSli",
+          "label": "ICODE SLI",
+          "comment": "NXP ICODE SLI: NDEF only, no originality signature."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/IcodeSlix",
+          "localName": "IcodeSlix",
+          "label": "ICODE SLIX",
+          "comment": "NXP ICODE SLIX: NDEF only, no originality signature."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/IcodeSlix2",
+          "localName": "IcodeSlix2",
+          "label": "ICODE SLIX2",
+          "comment": "NXP ICODE SLIX2: originality signature (READ SIGNATURE, secp128r1), 32/64-bit password."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag213",
+          "localName": "Ntag213",
+          "label": "NTAG213",
+          "comment": "NXP NTAG213, 144 bytes NDEF. Originality signature (secp128r1), 32-bit password."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag215",
+          "localName": "Ntag215",
+          "label": "NTAG215",
+          "comment": "NXP NTAG215, 504 bytes NDEF. Originality signature (secp128r1), 32-bit password."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag216",
+          "localName": "Ntag216",
+          "label": "NTAG216",
+          "comment": "NXP NTAG216, 888 bytes NDEF. Originality signature (secp128r1), 32-bit password."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag223Dna",
+          "localName": "Ntag223Dna",
+          "label": "NTAG 223 DNA",
+          "comment": "NXP NTAG 223 DNA, 144 bytes NDEF. SUN CMAC over UID and NFC counter (AN12998, scheme ntag22x-sun), originality signature (secp192r1), 32-bit password."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag223DnaStatusDetect",
+          "localName": "Ntag223DnaStatusDetect",
+          "label": "NTAG 223 DNA StatusDetect",
+          "comment": "NXP NTAG 223 DNA StatusDetect: as NTAG 223 DNA, with a tamper loop whose status the SUN CMAC covers."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag224Dna",
+          "localName": "Ntag224Dna",
+          "label": "NTAG 224 DNA",
+          "comment": "NXP NTAG 224 DNA, 208 bytes NDEF. SUN CMAC over UID and NFC counter (AN12998, scheme ntag22x-sun), originality signature (secp192r1), AES-128 authentication."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag224DnaStatusDetect",
+          "localName": "Ntag224DnaStatusDetect",
+          "label": "NTAG 224 DNA StatusDetect",
+          "comment": "NXP NTAG 224 DNA StatusDetect: as NTAG 224 DNA, with a tamper loop whose status the SUN CMAC covers."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag424Dna",
+          "localName": "Ntag424Dna",
+          "label": "NTAG 424 DNA",
+          "comment": "NXP NTAG 424 DNA, 256 bytes NDEF file. Secure Dynamic Messaging (AN12196, scheme ntag424-sdm), originality signature (secp224r1). benetag:carrierType NTAG424DNA in stored encoding events."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/Ntag424DnaTagTamper",
+          "localName": "Ntag424DnaTagTamper",
+          "label": "NTAG 424 DNA TagTamper",
+          "comment": "NXP NTAG 424 DNA TagTamper: as NTAG 424 DNA, with a tamper loop whose permanent and current status (CC, OO, OC, II) the SDMMAC covers when mirrored inside the MAC input range."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/St25tv",
+          "localName": "St25tv",
+          "label": "ST25TV02K / ST25TV512",
+          "comment": "STMicroelectronics ST25TV02K and ST25TV512: NDEF, 32/64-bit password, no tamper loop."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/St25tvC",
+          "localName": "St25tvC",
+          "label": "ST25TV02KC / ST25TV512C",
+          "comment": "STMicroelectronics ST25TV02KC and ST25TV512C: NDEF, 32/64-bit password; the -T variant reports a tamper loop without a MAC."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/UltralightEv1Mf0ul11",
+          "localName": "UltralightEv1Mf0ul11",
+          "label": "MIFARE Ultralight EV1 (MF0UL11)",
+          "comment": "NXP MIFARE Ultralight EV1 MF0UL11, 48 bytes user memory. Originality signature (32 bytes ECC), 32-bit password."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/UltralightEv1Mf0ul21",
+          "localName": "UltralightEv1Mf0ul21",
+          "label": "MIFARE Ultralight EV1 (MF0UL21)",
+          "comment": "NXP MIFARE Ultralight EV1 MF0UL21, 128 bytes user memory. Originality signature (32 bytes ECC), 32-bit password."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/Diversification",
+      "localName": "Diversification",
+      "label": "Key Diversification",
+      "comment": "What the per-carrier keys derive from under the master key. Values of benetag:diversification, the string tokens given by skos:notation.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/DiversificationIdentifier",
+          "localName": "DiversificationIdentifier",
+          "label": "Identifier",
+          "comment": "Keys derive from the canonical GS1 Digital Link of the bound key: CMAC(master, 0x01 || usage || SHA-256(identifier)[0..30)), so keys exist before a tag does."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/DiversificationSgtin",
+          "localName": "DiversificationSgtin",
+          "label": "SGTIN (legacy)",
+          "comment": "Before 0.10.0: keys derived from the SGTIN. Same derivation as identifier for an SGTIN; kept so stored key records stay readable. Write identifier."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/DiversificationUid",
+          "localName": "DiversificationUid",
+          "label": "Chip UID",
+          "comment": "Keys derive from the chip UID (AN10922 classic)."
         }
       ]
     },
@@ -365,7 +887,7 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/MacInput",
       "localName": "MacInput",
       "label": "MAC Input",
-      "comment": "What the tag feeds into the SDM MAC besides the session key: nothing, or the encrypted file data.",
+      "comment": "What the tag feeds into the SDM MAC besides the session key: nothing, or the encrypted file data. Values are the string tokens given by skos:notation.",
       "values": [
         {
           "id": "https://ref.openepcis.org/extensions/product/benetag/MacInputEncFileData",
@@ -378,6 +900,186 @@
           "localName": "MacInputNone",
           "label": "None",
           "comment": "SDMMACInputOffset equals SDMMACOffset: the MAC covers the session only."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/NfcForumType",
+      "localName": "NfcForumType",
+      "label": "NFC Forum Tag Type",
+      "comment": "The NFC Forum tag type a chip implements, as far as it decides how the tag is read and written.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/NfcForumType2",
+          "localName": "NfcForumType2",
+          "label": "Type 2 Tag",
+          "comment": "ISO/IEC 14443-A, page memory (NTAG21x, MIFARE Ultralight, NTAG 22x DNA)."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/NfcForumType4",
+          "localName": "NfcForumType4",
+          "label": "Type 4 Tag",
+          "comment": "ISO/IEC 14443-4 with ISO/IEC 7816-4 APDUs and a file system (NTAG 424 DNA)."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/NfcForumType5",
+          "localName": "NfcForumType5",
+          "label": "Type 5 Tag",
+          "comment": "ISO/IEC 15693, block memory (ICODE, ST25TV)."
+        }
+      ]
+    },
+    {
+      "id": "http://www.w3.org/ns/dx/prof/Profile",
+      "localName": "Profile",
+      "label": "Profile",
+      "comment": "",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/AnnotatedLinksetProfile",
+          "localName": "AnnotatedLinksetProfile",
+          "label": "BeneTag Annotated Linkset",
+          "comment": "A linkset (RFC 9264) served only on request, with Accept: application/linkset+json; profile=\"https://ref.openepcis.org/extensions/product/benetag/AnnotatedLinksetProfile\" (RFC 9264, section 5). It equals the default GS1 linkset plus ONE target attribute, profile: an array of profile IRIs the link target conforms to, in the shape of an RFC 9264 extension target attribute. The default GS1 linkset stays exactly GS1-schema-valid and never carries it."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/LinkContextProfile",
+          "localName": "LinkContextProfile",
+          "label": "BeneTag Link Contexts",
+          "comment": "Link contexts a resolver selects links by after a SUN scan: auth:<AuthStatus notation> and state:<bare CBV disposition of the item>, tried as {auth, state}, then {auth}, then the context the request named. A carrier context is earned by the scan and never honoured from the request. The contexts are declared in the resolver description file (GS1-Conformant Resolver Standard, section 2.5.6)."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/PossessionTokenProfile",
+          "localName": "PossessionTokenProfile",
+          "label": "BeneTag Possession Token",
+          "comment": "The claims of the tokens a verified tap becomes: a tap token (carrier_kind tap) for a transient possessor, and a bound token (carrier_kind bound) for a signed-in account. The item claims are flat top-level claims so that document-level security can substitute them."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/SunVerifierProfile",
+          "localName": "SunVerifierProfile",
+          "label": "BeneTag SUN Verifier",
+          "comment": "A resolver or verifier that judges a GS1 Digital Link URI carrying SUN parameters (picc, cmac) on the same request, answers with Cache-Control: no-store and the Structured Field headers Carrier-Auth-Status (sf-token, a benetag:AuthStatus notation; further information as parameters, e.g. ;level=dynamic_mac;tamper=closed), Carrier-Read-Counter (sf-integer, when the PICC data was readable: verified, replay, uid_mismatch) and Carrier-Tap-Token (compact JWS, only for verified with HTTP 200), records the tap as an inspecting ObjectEvent and strips the SUN parameters before forwarding a query string. An absent Carrier-Auth-Status means the request was no SUN scan or was not judged."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TapVerdictProfile",
+          "localName": "TapVerdictProfile",
+          "label": "BeneTag Tap Verdict",
+          "comment": "A JSON-LD resource per tap id that answers one tap as a benetag:Tap, under the benetag context, advertised with a Link header of relation benetag:tapVerdict."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/SecurityLevel",
+      "localName": "SecurityLevel",
+      "label": "Carrier Security Level",
+      "comment": "What a tap of a carrier proves, from nothing about the tag to a MAC new on every tap. A property of the carrier and its provisioning, shown to the scanner beside the verdict. Values are the string tokens given by skos:notation.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/SecurityLevelDynamicMac",
+          "localName": "SecurityLevelDynamicMac",
+          "label": "Dynamic MAC",
+          "comment": "A MAC over UID and tap counter, new on every tap, checked by the platform (or a challenge-response the platform checks). Displayed as verified."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/SecurityLevelGenuineChip",
+          "localName": "SecurityLevelGenuineChip",
+          "label": "Genuine Chip",
+          "comment": "The chip manufacturer's originality signature over the UID is valid and the UID is the one registered when the tag was written. Static, so it can be emulated; only an app can read the signature, a browser cannot."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/SecurityLevelLinked",
+          "localName": "SecurityLevelLinked",
+          "label": "Linked",
+          "comment": "A static GS1 Digital Link: the tap proves nothing about the tag, and the link can be copied. Shown neutrally (product and passport, no authenticity mark)."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/ServiceProfile",
+      "localName": "ServiceProfile",
+      "label": "Service Profile",
+      "comment": "A profile an HTTP service or a link target conforms to: what it accepts and what it answers. A service declares it as a dcat:DataService with dcterms:conformsTo the profile; an annotated linkset names it in the profile target attribute of the link.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/PossessionTokenProfile",
+          "localName": "PossessionTokenProfile",
+          "label": "BeneTag Possession Token",
+          "comment": "The claims of the tokens a verified tap becomes: a tap token (carrier_kind tap) for a transient possessor, and a bound token (carrier_kind bound) for a signed-in account. The item claims are flat top-level claims so that document-level security can substitute them."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/SunVerifierProfile",
+          "localName": "SunVerifierProfile",
+          "label": "BeneTag SUN Verifier",
+          "comment": "A resolver or verifier that judges a GS1 Digital Link URI carrying SUN parameters (picc, cmac) on the same request, answers with Cache-Control: no-store and the Structured Field headers Carrier-Auth-Status (sf-token, a benetag:AuthStatus notation; further information as parameters, e.g. ;level=dynamic_mac;tamper=closed), Carrier-Read-Counter (sf-integer, when the PICC data was readable: verified, replay, uid_mismatch) and Carrier-Tap-Token (compact JWS, only for verified with HTTP 200), records the tap as an inspecting ObjectEvent and strips the SUN parameters before forwarding a query string. An absent Carrier-Auth-Status means the request was no SUN scan or was not judged."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TapVerdictProfile",
+          "localName": "TapVerdictProfile",
+          "label": "BeneTag Tap Verdict",
+          "comment": "A JSON-LD resource per tap id that answers one tap as a benetag:Tap, under the benetag context, advertised with a Link header of relation benetag:tapVerdict."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/TamperState",
+      "localName": "TamperState",
+      "label": "Tamper State",
+      "comment": "The state of a carrier's tamper loop as one tap reports it (NTAG 424 DNA TagTamper, NTAG 22x DNA StatusDetect). Carried only in benetag:tamperStatus; the tap's disposition describes the check, not the item, so an opened seal is no disposition of its own. Values are the string tokens given by skos:notation.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperClosed",
+          "localName": "TamperClosed",
+          "label": "Closed",
+          "comment": "The loop is intact and was never opened (NTAG 424 DNA TT status CC)."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperInvalid",
+          "localName": "TamperInvalid",
+          "label": "Invalid",
+          "comment": "A tamper status was expected but could not be read: not mirrored, not covered by a valid MAC, or an unknown code."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperNotEnabled",
+          "localName": "TamperNotEnabled",
+          "label": "Not Enabled",
+          "comment": "The chip has a tamper loop but it was never enabled (NTAG 424 DNA TT status II)."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperOpen",
+          "localName": "TamperOpen",
+          "label": "Open",
+          "comment": "The loop is open now (NTAG 424 DNA TT status OO)."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperOpenedAndClosed",
+          "localName": "TamperOpenedAndClosed",
+          "label": "Opened and Closed",
+          "comment": "The loop was opened once and is closed again (NTAG 424 DNA TT status OC): the permanent status remembers the opening."
+        }
+      ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/product/benetag/TamperSupport",
+      "localName": "TamperSupport",
+      "label": "Tamper Support",
+      "comment": "How a chip reports a tamper loop: not at all, inside the MAC of the tap, or without a MAC.",
+      "values": [
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperSupportInMac",
+          "localName": "TamperSupportInMac",
+          "label": "In the MAC",
+          "comment": "The tamper status is mirrored into the URL and covered by the tap's MAC (NTAG 424 DNA TagTamper, NTAG 22x DNA StatusDetect): a copied or forged status fails the check."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperSupportNone",
+          "localName": "TamperSupportNone",
+          "label": "None",
+          "comment": "The chip has no tamper loop."
+        },
+        {
+          "id": "https://ref.openepcis.org/extensions/product/benetag/TamperSupportUnsigned",
+          "localName": "TamperSupportUnsigned",
+          "label": "Unsigned",
+          "comment": "The chip reports a tamper status without a MAC (ST25TV02KC-T): information, not proof."
         }
       ]
     }

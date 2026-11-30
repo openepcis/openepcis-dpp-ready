@@ -2,6 +2,47 @@
 
 ## [Unreleased]
 
+Completes the vocabulary for the next release (planned as 0.16.0). Everything is additive: no
+published term changes its `@id`, `@type` or `@container`, and stored wire values stay as they are.
+
+- Framing: BeneTag is benelog's freely available approach (Apache-2.0) to bind NFC data carriers to
+  GS1 identifiers on the GS1 Digital Link, publish their verification keys as sealed EPCIS extension
+  fields and record each verified tap as an EPCIS 2.0 event. It is not a GS1 standard.
+- Value lists are SKOS concepts (`rdfs:subClassOf skos:Concept`) whose `skos:notation` is the wire
+  value; the properties stay string-valued. `benetag:AuthStatus` gains `verification_unavailable`
+  (answer only, never recorded, no disposition). `benetag:AuthScheme` gains the reserved
+  `ntag22x-sun`, `icode-dna-tam1`, `originality-signature`, `ndef-link`.
+- New value lists `benetag:SecurityLevel` (`linked`, `genuine_chip`, `dynamic_mac`),
+  `benetag:TamperState` (`closed`, `open`, `opened_and_closed`, `invalid`, `not_enabled`),
+  `benetag:Diversification` (`identifier`, `uid`, deprecated `sgtin`), `benetag:BindingMode`
+  (`single`, `multiple`), `benetag:CarrierKind` (`tap`, `bound`), `benetag:NfcForumType`,
+  `benetag:TamperSupport`; `benetag:ChipModel` individuals for NTAG21x, MIFARE Ultralight EV1,
+  NTAG 223/224 DNA (StatusDetect), NTAG 424 DNA (TagTamper), ICODE SLI/SLIX/SLIX2/DNA and ST25TV
+  with NFC Forum type, tamper support and reachable security level.
+- New properties: `benetag:accountRef` (pseudonymous account, Restricted), `benetag:deviceID`,
+  `benetag:tag` (the tag's own GIAI), `benetag:securityLevel`, `benetag:tamperStatus`; for the verdict
+  `benetag:tappedIdentifier`, `benetag:tappedAt`, `benetag:tapDisposition`, `benetag:itemState`,
+  `benetag:recordedAs`; the link relation `benetag:tapVerdict`.
+- New classes `benetag:Carrier`, `benetag:KeyRecord`, `benetag:Binding`, `benetag:PossessionProof`,
+  `benetag:Tap` (the JSON-LD verdict resource; `benetag:Verification` stays as a deprecated
+  equivalent class), `benetag:ChipModel`; existing properties get their domains.
+- Profiles (W3C Profiles Vocabulary): `benetag:SunVerifierProfile` (HTTP headers
+  `Carrier-Auth-Status`, `Carrier-Read-Counter`, `Carrier-Tap-Token`, RFC 9651),
+  `benetag:LinkContextProfile`, `benetag:PossessionTokenProfile`, `benetag:TapVerdictProfile`,
+  `benetag:AnnotatedLinksetProfile` (one `profile` target attribute, on request only), and the class
+  `benetag:ServiceProfile`.
+- GS1 anchoring corrected: GS1 Web Vocabulary does have authenticity terms
+  (`gs1:AuthenticityDetails`, `gs1:SecurityMarking`, ...); anchored with `skos:relatedMatch` /
+  `rdfs:seeAlso` only. `benetag:uid` no longer points at `gs1:hasSerialNumber`.
+- Standard context: type hints for `benetag:tappedAt`, `benetag:tappedIdentifier`,
+  `benetag:recordedAs` (new terms only).
+- Examples: reserving events use disposition `reserved`, encoding events `encoded` with
+  bizTransaction type `prodorder`; tap eventIDs are the deterministic UUIDv5 of
+  `identifier|readCounter`; new `epcis/inspecting-tamper.jsonld`, `epcis/installing.jsonld` and the
+  verdict `examples/verdict/tap-verdict.jsonld`; `accountRef` and `deviceID` shown.
+- README: tap record, tag lifecycle, actions, owner attribution, HTTP headers, link contexts, token
+  claims, annotated linkset, verdict, GS1 notes.
+
 ## [0.15.0] - 2026-11-22
 
 - Renamed to BeneTag and moved from `common/carrier` to `product/benetag`. New namespace
