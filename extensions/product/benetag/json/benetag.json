@@ -571,10 +571,7 @@
       "id": "https://ref.openepcis.org/extensions/product/benetag/uid",
       "localName": "uid",
       "label": "Carrier UID",
-      "comment": "The chip's unique identifier in upper-case hex (7 bytes for NTAG 424 DNA, e.g. 04DE5F1EACC040), bound to the event's identifier at encoding. A verifier compares it with the UID the PICC data reveals.",
-      "domain": [
-        "https://ref.openepcis.org/extensions/product/benetag/Binding"
-      ],
+      "comment": "The chip's unique identifier in upper-case hex (7 bytes for NTAG 424 DNA, e.g. 04DE5F1EACC040), bound to the event's identifier at encoding. A verifier compares it with the UID the PICC data reveals and names it on the tap record, so EQ_benetag:uid finds every event of one physical tag. Restricted: never part of a public tap answer, where it would make the tag trackable.",
       "range": [
         "xsd:string"
       ],

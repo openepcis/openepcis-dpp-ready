@@ -96,7 +96,7 @@ domain without claiming that the event is anything but an EPCIS event.
 | reserving | ObjectEvent ADD (owner of the key: brand owner, asset owner, ...) | `reserving` / `reserved` | `benetag:keyRef`, `benetag:authProfile`, sealed `benetag:sdmMetaReadKey`, `benetag:sdmFileReadKey`; source `owning_party`, destination the labeller as `possessing_party` |
 | encoding | TransactionEvent ADD (labeller) | `encoding` / `encoded`; bizTransaction `prodorder` (the labeller's own order, one URI per run) | `benetag:uid`, `benetag:carrierType`, optionally `benetag:deviceID` |
 | commissioning | ObjectEvent ADD (manufacturer) | `commissioning` / `active` | nothing carrier-specific |
-| inspecting | ObjectEvent OBSERVE (verifier): the [tap record](#tap-record) | `inspecting` / `conformant` or `non_conformant` | `benetag:authStatus`, `benetag:readCounter`, `benetag:keyRef`, where known `benetag:securityLevel`, `benetag:tamperStatus` |
+| inspecting | ObjectEvent OBSERVE (verifier): the [tap record](#tap-record) | `inspecting` / `conformant` or `non_conformant` | `benetag:authStatus`, `benetag:readCounter`, `benetag:keyRef`, `benetag:uid` when the PICC data decrypts, where known `benetag:securityLevel`, `benetag:tamperStatus` |
 
 CBV 2.0 defines `reserving` / `reserved` for identifiers provided for use by another party, and
 `encoding` / `encoded` for writing an identifier to a tag not yet associated with an object.
@@ -132,6 +132,18 @@ The eventID of a verified tap is deterministic: `urn:uuid:` + UUIDv5 of
 `<identifier>|<readCounter>` under the namespace UUID `5a6c0b2e-3f0d-5e4a-9c1b-7d2e8f4a6b3c`, so a
 counter can be recorded only once however often the answer is repeated. Other statuses get a
 random UUIDv4.
+
+**One tag, all its events.** When the PICC data decrypts, the tap record names the chip in
+`benetag:uid`, as the encoding, installing and removing events do. A standard EPCIS 2.0 query
+then returns the whole history of one physical tag:
+
+```
+GET /events?EQ_benetag:uid=04DE5F1EACC040
+GS1-Extensions: benetag=https://ref.openepcis.org/extensions/product/benetag/
+```
+
+The UID is Restricted: it stays in the owner's events and never appears in a public tap answer,
+where it would make the tag trackable, which is what SUN's encrypted PICC data prevents.
 
 **Owner attribution.** A tap record belongs only to the product owner: it is captured into the
 data of the master-data owner of the GTIN (for a GTIN-based key) or, without one, of the party

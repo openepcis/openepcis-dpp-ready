@@ -613,8 +613,7 @@ benetag:sdmFileReadKey
 benetag:uid
     a owl:DatatypeProperty ;
     rdfs:label "Carrier UID"@en ;
-    rdfs:comment "The chip's unique identifier in upper-case hex (7 bytes for NTAG 424 DNA, e.g. 04DE5F1EACC040), bound to the event's identifier at encoding. A verifier compares it with the UID the PICC data reveals."@en ;
-    rdfs:domain benetag:Binding ;
+    rdfs:comment "The chip's unique identifier in upper-case hex (7 bytes for NTAG 424 DNA, e.g. 04DE5F1EACC040), bound to the event's identifier at encoding. A verifier compares it with the UID the PICC data reveals and names it on the tap record, so EQ_benetag:uid finds every event of one physical tag. Restricted: never part of a public tap answer, where it would make the tag trackable."@en ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/product/benetag/> ;
     dcterms:source <https://www.nxp.com/docs/en/application-note/AN12196.pdf> ;
