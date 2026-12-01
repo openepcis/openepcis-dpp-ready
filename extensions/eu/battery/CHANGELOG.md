@@ -4,6 +4,16 @@ All notable changes to the Battery module will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `eubat:hasOriginalBattery` / `eubat:hasSuccessorBattery` (owl:inverseOf): the Article 77(6) link between a
+  repurposed or remanufactured battery and the battery or batteries it was made from.
+
+### Changed
+
+- `eubat:hasEventType` and `eubat:hasIncidentSeverity` are IRI-typed in `battery-context.jsonld`; the
+  `negative-event.jsonld` example states `eubat:PhysicalDamage` / `eubat:Major`.
+
 ## [0.14.2] - 2026-11-12
 
 ### Added

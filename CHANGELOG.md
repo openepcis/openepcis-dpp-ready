@@ -9,6 +9,37 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+### Added: the battery passport's lifecycle comes from its EPCIS events
+
+`reconstruct-batterypass-ready.ts` and the shared fold (`scripts/passport/assemble-core.ts`) now
+take the whole life of a battery from its events, not only its measured values:
+
+- **Every event that names the battery counts**, not just `epcList`: a battery consumed by a
+  TransformationEvent (recycling, repurposing) or named as `parentID` (repair, disassembly) had no
+  such events before. Measured values still come from `epcList` events only.
+- **Battery and passport status:** decommissioning puts the passport out of force (`inactive`),
+  collection makes the battery `eubat:Waste`, destruction or recovery (the battery as input of an
+  `oec:BizStep-recovery` transformation) leaves it waste with the passport `archived`. Before, a
+  recycled battery's passport still read active / original.
+- **Negative events** go to `oec:hasPerformanceInfo` / `eubat:hasNegativeEvents` with type,
+  severity, date, note and incident report. Deep discharges were counted from `eubat:incidentType`,
+  a term the ontology does not define and no example used, so they were never counted; the fold now
+  reads `eubat:hasEventType` (CURIE, `{"@id"}` or bare name) and keeps the old key as an alias.
+- **Article 77(6) links:** `eubat:hasOriginalBattery` / `eubat:hasSuccessorBattery` (new, inverse
+  properties) from the remanufacturing / refurbishing transformation, followed through the
+  AssociationEvents that took the components out of the original.
+- **Resistance increase** against the battery's own beginning-of-life pack resistance when its events
+  carry one, else the model's value, both converted to ohm (OHM, E45). A reading compared with a
+  model value of another magnitude gave -99.8 %.
+- **`--as-of`** reconstructs the passport as it stood at a date; **`--eu-dpp`** also writes the EU
+  DPP Registry document, which the new `scripts/export-eu-dpp.ts` (`pnpm export:eu-dpp`) exports for
+  any passport, checked against the Commission's JSON Schemas and SHACL shapes. Until now only the
+  crosswalk test harness wrote it.
+
+`eubat:hasEventType` and `eubat:hasIncidentSeverity` are now IRI-typed in the battery context, so
+`"eubat:WaterIngress"` is the term, not a string; the negative-event example uses CURIEs.
+New test: `scripts/test-passport-lifecycle.ts` (in `pnpm test`).
+
 ## [0.16.0] - 2026-11-30
 
 ### Fixed: EPCIS events with dpp-core-context expand in every processor

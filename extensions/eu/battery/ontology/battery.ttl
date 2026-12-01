@@ -2754,6 +2754,28 @@ eubat:hasRepurposingEntity
     dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542> ;
     skos:note "EU Battery Regulation (EU) 2023/1542 (Annex XIII Digital Product Passport) attribute. No GS1, SEMICeu, or schema.org equivalent."@en .
 
+eubat:hasOriginalBattery
+    a owl:ObjectProperty ;
+    rdfs:label "Original Battery"@en ;
+    rdfs:comment "A battery a repurposed or remanufactured battery was made from, wholly or from its components. Article 77(6) requires the new battery's passport to be linked to the passport(s) of the original battery(ies); the value is the original battery's GS1 Digital Link, which resolves to its (possibly archived) passport."@en ;
+    rdfs:domain gs1:Product ;
+    rdfs:range gs1:Product ;
+    owl:inverseOf eubat:hasSuccessorBattery ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/> ;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542> ;
+    skos:note "EU Battery Regulation (EU) 2023/1542 Article 77(6). Derivable from EPCIS: the inputs of the TransformationEvent (remanufacturing / refurbishing / repurposing) whose output is the new battery, followed through the AssociationEvents that took the components out of the original. No GS1, SEMICeu, schema.org, CIRPASS-2 or EU DPP Registry equivalent."@en .
+
+eubat:hasSuccessorBattery
+    a owl:ObjectProperty ;
+    rdfs:label "Successor Battery"@en ;
+    rdfs:comment "A battery made by repurposing or remanufacturing this battery or components taken out of it; the inverse of eubat:hasOriginalBattery. Lets the original battery's archived passport point to the passports that continue its components' life."@en ;
+    rdfs:domain gs1:Product ;
+    rdfs:range gs1:Product ;
+    owl:inverseOf eubat:hasOriginalBattery ;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/> ;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542> ;
+    skos:note "EU Battery Regulation (EU) 2023/1542 Article 77(6), inverse direction. No GS1, SEMICeu, schema.org, CIRPASS-2 or EU DPP Registry equivalent."@en .
+
 # =============================================================================
 # PART 17: PROPERTIES - WARRANTY & SERVICE
 # =============================================================================
