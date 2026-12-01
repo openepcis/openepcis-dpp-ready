@@ -1,4 +1,5 @@
-# The original and the remaining power capability (W) back as the power capability without a state
+# The original (originalPowerCapability, else powerCapability: Longlist v3.0 #61) and the remaining
+# (remainingPowerCapability) power capability (W) back as the power capability without a state
 # of charge (the Registry states none): the handle carries the quantity, and shared/battery-reshape.ru
 # makes it a sub-assessment with the result only, of the performance test (original) or the battery
 # state (remaining).
@@ -7,8 +8,11 @@ CONSTRUCT {
   ?r eubat:hasTechnicalSpecifications ?ts . ?ts a eubat:TechnicalSpecification .
 }
 WHERE {
-  VALUES (?field ?h ?onSpecs) { (bat:originalPowerCapability <urn:xw:v:hasOriginalPowerCapability> true) (bat:powerCapability <urn:xw:v:hasRemainingPowerCapability> false) }
+  # powerCapability is the original power capability too (Longlist v3.0 #61); it comes back only
+  # when the passport has no originalPowerCapability, so the one property is not stated twice.
+  VALUES (?field ?h ?onSpecs) { (bat:originalPowerCapability <urn:xw:v:hasOriginalPowerCapability> true) (bat:powerCapability <urn:xw:v:hasOriginalPowerCapability> true) (bat:remainingPowerCapability <urn:xw:v:hasRemainingPowerCapability> false) }
   GRAPH <urn:xw:in> { ?r a dpp:DigitalProductPassport ; ?field ?pc . ?pc dppcom:value ?v ; dppcom:unit unit:watt }
+  FILTER(?field != bat:powerCapability || NOT EXISTS { GRAPH <urn:xw:in> { ?r bat:originalPowerCapability ?any } })
   FILTER(isIRI(?r))
   BIND(IRI(CONCAT(STR(?r), "#specs")) AS ?specs)
   BIND(IF(?onSpecs, ?specs, ?r) AS ?holder)

@@ -116,8 +116,9 @@ the publisher.
 
 ### Accepted deviations
 
-- `/ohmValueForBatteryCell/`: Release 2.0.1 types the cell resistance as an integer number of ohms ($defs/ohmInteger); a cell's internal resistance is a fraction of an ohm (Amperia: 0.25 mOhm), so the only integer is 0, which would be false. (8 finding(s))
+- `/ohmValueForBatteryCell/`: Release 2.0.1 types the cell resistance as an integer number of ohms ($defs/ohmInteger); a cell's internal resistance is a fraction of an ohm (Amperia: 0.25 mOhm), so the only integer is 0, which would be false. (6 finding(s))
 - `/informationOnAccidents/`: Release 2.0.1 requires a document on accidents unconditionally; a battery that has had none has nothing to link (Regulation (EU) 2023/1542, Annex XIII 4: information on accidents where they occurred). (8 finding(s))
+- `/initialInternalResistanceOfBatteryCellAndPackModuleRecommended/`: Release 2.0.1 types the pack resistance as an integer number of ohms too; a pack's internal resistance is milliohms (Amperia: 1.8 mOhm), so neither pack nor cell value can be stated and the required container stays empty. Fixed in 3.0.0 (unitValueOhm, a number). (2 finding(s))
 
 ## BatteryPass-Ready data model 3.0.0
 
@@ -147,12 +148,7 @@ the publisher.
 | Document | From | Type | Verdict | Missing | Accepted |
 |---|---|---|---|---|---|
 | `amperia-staxwall-2024-000417.bpr-3.0.0.json` | openepcis | `industrial` | valid |  |  |
-| `amperia-staxwall-2024-000417.bpr-3.0.0.json` | openepcis | `stationary-industrial` | conforms |  | 2 |
-
-### Accepted deviations
-
-- `/ohmicResistance/`: Release 3.0.0 requires ohmicResistance for stationary batteries next to internalResistance; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess. (1 finding(s))
-- `/remainingPowerCapability/`: Release 3.0.0 requires remainingPowerCapability for stationary batteries next to powerCapability; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess. (1 finding(s))
+| `amperia-staxwall-2024-000417.bpr-3.0.0.json` | openepcis | `stationary-industrial` | valid |  |  |
 
 ## Battery Pass Consortium data model (SAMM) 1.2
 

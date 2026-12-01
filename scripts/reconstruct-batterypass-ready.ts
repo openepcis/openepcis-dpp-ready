@@ -120,7 +120,8 @@ function findResult(node: unknown, parameter: string): number | undefined {
 }
 
 /** xsd:decimal travels as a JSON string (see assemble-core), whole numbers as JSON numbers. */
-const literal = (v: number): number | string => (Number.isInteger(v) ? v : String(Math.round(v * 1000) / 1000));
+// Six significant digits, not three decimals: a pack resistance of 0.00428 ohm must not become 0.004.
+const literal = (v: number): number | string => (Number.isInteger(v) ? v : String(Number(v.toPrecision(6))));
 
 function upsertResult(state: Obj, parameter: string, value: number, unitCode: string): void {
   const results = arr(state["oea:hasResult"]);

@@ -9,6 +9,28 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+### Fixed: power capability and internal resistance in the EU DPP, per BatteryPass-Ready Longlist v3.0
+
+The BatteryPass-Ready Data Attribute Longlist v3.0 (#61, #62, #71, #73) settles what the Registry's elements mean:
+
+- `originalPowerCapability` (public) and `powerCapability` (restricted) are **the same property**, the original power
+  capability of the model ("may be filled with the same content"). `powerCapability` carried the battery's current
+  value; it now carries the original one, and the current value goes to **`remainingPowerCapability`** (Annex VII
+  Part A (2), not in the EV subgroup).
+- `internalResistance` (restricted) is the **initial** battery-level resistance (Annex XIII (4a)), a static model value;
+  it carried the present one. The present resistance of the individual battery goes to **`ohmicResistance`**
+  (Annex VII Part A (5), LMT and industrial, not EV).
+- With both, a reconstructed stationary passport has every BatteryPass-Ready 3.0.0 value; the accepted deviations of
+  the 3.0.0 target are gone.
+
+Also fixed: the Amperia model example stated its initial pack resistance as 1.8 ohm (its events 1.8 / 1.9 ohm), a
+thousandfold slip for 1.8 mOhm; and the reconstruction rounded decimals to three places, so 0.00428 ohm became 0.004
+(now six significant digits). BatteryPass-Ready 2.0.1, which types resistances as whole ohms, can now state neither
+the pack nor the cell value (accepted deviation, fixed in 3.0.0).
+
+Found in the Longlist v3.0 itself (sheet "Technical references"): rows 72 and 73 swap `ohmicResistance` and
+`internalResistanceIncrease`, and the resistances name the percent codelist instead of ohm.
+
 ## [0.17.1] - 2026-12-01
 
 ### Added: BatteryPass-Ready 3.0.0 as GITB validation types

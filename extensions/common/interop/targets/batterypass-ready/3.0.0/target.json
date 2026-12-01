@@ -6,23 +6,53 @@
   "publisher": "BatteryPass-Ready consortium (GEFEG)",
   "manifest": "vendor/batterypass-ready/3.0.0/MANIFEST.json",
   "types": [
-    { "scope": "ev", "label": "electric vehicle battery", "schemas": ["vendor/batterypass-ready/3.0.0/JSONSchemaFiles/EV_3.0.0.json"] },
-    { "scope": "lmt", "label": "LMT battery", "schemas": ["vendor/batterypass-ready/3.0.0/JSONSchemaFiles/LMT_3.0.0.json"] },
-    { "scope": "industrial", "label": "industrial battery, registry minimum requirements", "schemas": ["vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json"] },
-    { "scope": "stationary-industrial", "label": "stationary industrial battery (registry minimum + stationary sub-category)", "schemas": ["vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json", "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_stationary_specific_requirements_3.0.0.json"] },
-    { "scope": "other-industrial", "label": "other industrial battery (registry minimum + other sub-category)", "schemas": ["vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json", "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_other_specific_requirements_3.0.0.json"] }
-  ],
-  "fixtures": [
-    { "role": "openepcis", "glob": "extensions/eu/battery/examples/*.bpr-3.0.0.json", "scopes": ["industrial", "stationary-industrial"] }
-  ],
-  "accepted": [
     {
-      "match": "ohmicResistance",
-      "reason": "Release 3.0.0 requires ohmicResistance for stationary batteries next to internalResistance; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess."
+      "scope": "ev",
+      "label": "electric vehicle battery",
+      "schemas": [
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/EV_3.0.0.json"
+      ]
     },
     {
-      "match": "remainingPowerCapability",
-      "reason": "Release 3.0.0 requires remainingPowerCapability for stationary batteries next to powerCapability; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess."
+      "scope": "lmt",
+      "label": "LMT battery",
+      "schemas": [
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/LMT_3.0.0.json"
+      ]
+    },
+    {
+      "scope": "industrial",
+      "label": "industrial battery, registry minimum requirements",
+      "schemas": [
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json"
+      ]
+    },
+    {
+      "scope": "stationary-industrial",
+      "label": "stationary industrial battery (registry minimum + stationary sub-category)",
+      "schemas": [
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json",
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_stationary_specific_requirements_3.0.0.json"
+      ]
+    },
+    {
+      "scope": "other-industrial",
+      "label": "other industrial battery (registry minimum + other sub-category)",
+      "schemas": [
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json",
+        "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_other_specific_requirements_3.0.0.json"
+      ]
     }
-  ]
+  ],
+  "fixtures": [
+    {
+      "role": "openepcis",
+      "glob": "extensions/eu/battery/examples/*.bpr-3.0.0.json",
+      "scopes": [
+        "industrial",
+        "stationary-industrial"
+      ]
+    }
+  ],
+  "accepted": []
 }
