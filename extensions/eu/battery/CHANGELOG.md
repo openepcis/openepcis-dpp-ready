@@ -4,6 +4,8 @@ All notable changes to the Battery module will be documented in this file.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
 ### Added
 
 - Annex VII Part B histograms: `eubat:Histogram`, `eubat:HistogramBin`, `eubat:hasStateOfChargeHistogram`,

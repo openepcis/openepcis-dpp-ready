@@ -9,6 +9,8 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
 ### Added: BatteryPass-Ready 3.0.0 and the Annex VII Part B usage values in the EU DPP
 
 - **BatteryPass-Ready 3.0.0** vendored (pinned `7eca232b`, `pnpm sync:batterypass-ready 3.0.0`; the
