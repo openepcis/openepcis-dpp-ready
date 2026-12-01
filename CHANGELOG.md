@@ -9,6 +9,16 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+### Added: BatteryPass-Ready 3.0.0 as GITB validation types
+
+BatteryPass-Ready 3.0.0 is now a validation target (`extensions/common/interop/targets/batterypass-ready/3.0.0`), hosted
+as GITB JSON validation types next to the EU DPP Registry and 2.0.1 types: `x.bpr-3.0.0.ev`, `.lmt`, `.industrial`
+(registry minimum), `.stationary-industrial` and `.other-industrial` (minimum + sub-category). A 3.0.0 document can be
+checked in the OpenEPCIS / EU Test Bed validator without a GEFEG login; the GEFEG server stays available through
+`validate-batterypass-live.ts`. Fixture: the Amperia StaxWall item STAX10-2024-000417 reconstructed from its EPCIS
+lifecycle (`extensions/eu/battery/examples/amperia-staxwall-2024-000417.bpr-3.0.0.json`); `ohmicResistance` and
+`remainingPowerCapability` are recorded as accepted deviations with their reason.
+
 ## [0.17.0] - 2026-12-01
 
 ### Added: BatteryPass-Ready 3.0.0 and the Annex VII Part B usage values in the EU DPP
