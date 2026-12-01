@@ -25,12 +25,24 @@
  *   tsx scripts/reconstruct-batterypass-ready.ts \
  *     --layers extensions/eu/battery/examples/amperia-staxwall-model.jsonld,…-batch.jsonld,…-item.jsonld \
  *     --events extensions/eu/battery/epcis/amperia-staxwall-lifecycle.jsonld \
- *     [--epc <item Digital Link>] [--passport merged.jsonld] [--out passport.bpr.json]
+ *     [--epc <item Digital Link>] [--as-of <date or date-time>] [--passport merged.jsonld]
+ *     [--out passport.bpr.json] [--eu-dpp passport.eu-dpp.json]
+ *
+ * --as-of   the passport as it stood then: only events up to that time are folded (a date alone
+ *           means the end of that day, UTC).
+ * --eu-dpp  also write the EU DPP Registry document (crosswalk profile eu-dpp, scripts/export-eu-dpp.ts).
+ *
+ * Besides the measured values, the events set the battery status (eubat:Waste on collection or
+ * destruction), the passport status (inactive on decommissioning, archived when the battery is
+ * destroyed or consumed by a recovery transformation), the negative events
+ * (oec:hasPerformanceInfo / eubat:hasNegativeEvents) and the Article 77(6) links to the batteries
+ * it was made from (eubat:hasOriginalBattery) or that were made from it (eubat:hasSuccessorBattery).
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { foldItemEvents, inferTargetEpc, parseEpcisEvents, type FoldEvent } from "./passport/assemble-core.ts";
 import { exportBatteryPassReadyDoc, type ReadyExport } from "./export-batterypass-ready.ts";
+import { exportEuDppDoc, reportFindings, type EuDppExport } from "./export-eu-dpp.ts";
 
 type Obj = Record<string, any>;
 
@@ -54,6 +66,7 @@ const LATEST = [
 
 export interface ReadyReconstruction {
   passport: Obj;
+  fold: ReturnType<typeof foldItemEvents>;
   export: ReadyExport;
   summary: { targetEpc?: string; eventCount: number; folded: Record<string, number> };
 }
@@ -123,8 +136,50 @@ function latestUom(evs: FoldEvent[], type: string): string | undefined {
   return uom;
 }
 
-/** `layers`: file paths or parsed JSON-LD documents, coarsest first. */
-export async function reconstructReady(opts: { layers: (string | Obj)[]; events: string; epc?: string }): Promise<ReadyReconstruction> {
+/** A value in ohm, or undefined for a unit this cannot convert (UN/ECE Rec. 20: OHM ohm, E45 milliohm). */
+function toOhm(v: number | undefined, uom: string | undefined): number | undefined {
+  if (v === undefined) return undefined;
+  if (!uom || uom === "OHM") return v;
+  if (uom === "E45") return v / 1000;
+  return undefined;
+}
+
+/** The unit of a result of `parameter` in the passport (e.g. the model's initial pack resistance). */
+function resultUom(o: unknown, parameter: string): string | undefined {
+  if (!o || typeof o !== "object") return undefined;
+  if (Array.isArray(o)) { for (const x of o) { const u = resultUom(x, parameter); if (u) return u; } return undefined; }
+  const r = o as Obj;
+  if (idOf(r["oea:hasObservedParameter"]) === parameter) return r["oea:hasMeasuredValue"]?.["gs1:unitCode"];
+  for (const v of Object.values(r)) { const u = resultUom(v, parameter); if (u) return u; }
+  return undefined;
+}
+
+/**
+ * Battery status, passport status and negative events from the event stream onto the passport.
+ * Only what an event states is changed: a passport whose events say nothing keeps its layers' values.
+ */
+function applyLifecycle(passport: Obj, fold: ReturnType<typeof foldItemEvents>): void {
+  const lc = fold.lifecycle;
+  if (lc.batteryStatus) passport["schema:status"] = { "@id": lc.batteryStatus };
+  if (lc.passportStatus) passport["oec:passportStatus"] = lc.passportStatus;
+  if (lc.originals.length) passport["eubat:hasOriginalBattery"] = lc.originals.map((o) => ({ "@id": o.epc }));
+  if (lc.successors.length) passport["eubat:hasSuccessorBattery"] = lc.successors.map((s) => ({ "@id": s.epc }));
+  if (fold.negativeEvents.length) {
+    const perf: Obj = (passport["oec:hasPerformanceInfo"] ??= { type: "oec:PerformanceInfo" });
+    perf["eubat:hasNegativeEvents"] = fold.negativeEvents.map((n) => ({
+      type: "eubat:NegativeEvent",
+      "eubat:hasEventType": { "@id": n.type },
+      ...(n.severity ? { "eubat:hasIncidentSeverity": { "@id": n.severity } } : {}),
+      "eubat:eventDate": n.timeIso,
+      ...(n.eventID ? { "eubat:incidentId": n.eventID } : {}),
+      ...(n.reportUrls[0] ? { "eubat:incidentReportUrl": n.reportUrls[0] } : {}),
+      ...(n.note ? { "eubat:note": { "@value": n.note, "@language": "en" } } : {}),
+    }));
+  }
+}
+
+/** `layers`: file paths or parsed JSON-LD documents, coarsest first. `asOf`: the passport as it stood then. */
+export async function reconstructReady(opts: { layers: (string | Obj)[]; events: string; epc?: string; asOf?: string }): Promise<ReadyReconstruction> {
   const passport = mergeLayers(opts.layers.map((l) => (typeof l === "string" ? JSON.parse(readFileSync(l, "utf8")) : structuredClone(l))));
   const allEvs = parseEpcisEvents(loadEventDocs(opts.events));
   const targetEpc = opts.epc ?? passport.id ?? inferTargetEpc(allEvs);
@@ -134,9 +189,16 @@ export async function reconstructReady(opts: { layers: (string | Obj)[]; events:
   const idleMin = num(tempRange["eubat:hasMinimumTemperature"]?.["gs1:value"]);
   const idleMax = num(tempRange["eubat:hasMaximumTemperature"]?.["gs1:value"]);
   const ratedEnergy = num(ts["eubat:hasRatedEnergy"]?.["gs1:value"]);
-  const initialR = findResult(passport, "eubat:InitialPackInternalResistance");
+  const fold = foldItemEvents(allEvs, targetEpc, { idleMin, idleMax, asOf: opts.asOf });
 
-  const fold = foldItemEvents(allEvs, targetEpc, { idleMin, idleMax });
+  // The reference for the resistance increase is this battery's own beginning-of-life measurement
+  // when its events carry one, else the model's rated value; both in ohm. Comparing a pack reading
+  // in ohm with a model value in another unit (or a type-test value of a different magnitude) gave
+  // nonsense such as -99.8 %.
+  const firstReading = fold.readings("eubat:InitialPackInternalResistance")[0];
+  const initialR = firstReading
+    ? toOhm(firstReading.value, latestUom(fold.events.filter((e) => e.eventID === firstReading.eventID), "eubat:InitialPackInternalResistance"))
+    : toOhm(findResult(passport, "eubat:InitialPackInternalResistance"), resultUom(passport, "eubat:InitialPackInternalResistance"));
   const state: Obj = (passport[STATE] ??= { type: "eubat:BatteryStateAssessment" });
   const folded: Record<string, number> = {};
   const put = (parameter: string, value: number | undefined, unitCode: string | undefined) => {
@@ -153,7 +215,7 @@ export async function reconstructReady(opts: { layers: (string | Obj)[]; events:
   if (soce !== undefined && soceUom === "KWH" && ratedEnergy) put("eubat:StateOfCertifiedEnergy", Math.round((soce / ratedEnergy) * 1000) / 10, "P1");
   else if (soce !== undefined && soceUom === "P1") put("eubat:StateOfCertifiedEnergy", soce, "P1");
 
-  const internalR = fold.latest("eubat:InternalResistance");
+  const internalR = toOhm(fold.latest("eubat:InternalResistance"), latestUom(fold.events, "eubat:InternalResistance"));
   if (internalR !== undefined && initialR) {
     put("eubat:InternalResistanceIncrease", Math.round(((internalR - initialR) / initialR) * 1000) / 10, "P1");
   }
@@ -168,10 +230,12 @@ export async function reconstructReady(opts: { layers: (string | Obj)[]; events:
   if (fold.deepDischarge > 0) put("eubat:DeepDischargeEvents", fold.deepDischarge, "C62");
   put("eubat:BatteryTemperature", fold.opTemp, "CEL");
   if (fold.lastTimeIso) passport["oec:lastUpdated"] = fold.lastTimeIso;
+  applyLifecycle(passport, fold);
 
   return {
     passport,
     export: await exportBatteryPassReadyDoc(passport),
+    fold,
     summary: { targetEpc, eventCount: fold.events.length, folded },
   };
 }
@@ -191,9 +255,15 @@ if (process.argv[1]?.endsWith("reconstruct-batterypass-ready.ts")) {
     .split(",")
     .map((s) => s.trim());
   const events = a.events ?? "extensions/eu/battery/epcis/amperia-staxwall-lifecycle.jsonld";
-  const res = await reconstructReady({ layers, events, epc: a.epc });
+  const res = await reconstructReady({ layers, events, epc: a.epc, asOf: a["as-of"] });
   const { docs, findings } = res.export;
   if (a.passport) writeFileSync(a.passport, JSON.stringify(res.passport, null, 2) + "\n");
+  if (a["eu-dpp"]) {
+    const eu: EuDppExport = await exportEuDppDoc(res.passport);
+    writeFileSync(a["eu-dpp"], JSON.stringify(eu.docs.length === 1 ? eu.docs[0] : eu.docs, null, 2) + "\n");
+    console.error(`EU DPP Registry document: ${a["eu-dpp"]}`);
+    reportFindings(eu.docs, eu.findings);
+  }
   if (!docs.length) {
     console.error("no item-level battery passport with a category after the merge: nothing to export");
     process.exit(1);
@@ -204,6 +274,11 @@ if (process.argv[1]?.endsWith("reconstruct-batterypass-ready.ts")) {
   const s = res.summary;
   console.error(`Reconstructed ${s.targetEpc ?? "(no serialized EPC)"} from ${layers.length} layer(s) and ${s.eventCount} event(s).`);
   for (const [k, v] of Object.entries(s.folded)) console.error(`  folded ${k} = ${v}`);
+  const lc = res.fold.lifecycle;
+  for (const step of lc.trail) console.error(`  status   ${step.timeIso} ${step.bizStep ?? ""}${step.batteryStatus ? " battery=" + step.batteryStatus : ""}${step.passportStatus ? " passport=" + step.passportStatus : ""}`);
+  for (const n of res.fold.negativeEvents) console.error(`  negative ${n.timeIso} ${n.type}${n.severity ? " (" + n.severity + ")" : ""}`);
+  for (const o of lc.originals) console.error(`  original ${o.epc}${o.via ? " via " + o.via : ""}`);
+  for (const x of lc.successors) console.error(`  successor ${x.epc}`);
   for (const m of findings[0].missing) console.error(`  missing  ${m}`);
   for (const m of findings[0].form) console.error(`  FORM     ${m}`);
   if (findings[0].form.length) process.exit(1);
