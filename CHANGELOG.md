@@ -9,6 +9,8 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-01
+
 ### Added: BatteryPass-Ready 3.0.0 as GITB validation types
 
 BatteryPass-Ready 3.0.0 is now a validation target (`extensions/common/interop/targets/batterypass-ready/3.0.0`), hosted
