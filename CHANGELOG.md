@@ -9,6 +9,8 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-01
+
 ### Fixed: power capability and internal resistance in the EU DPP, per BatteryPass-Ready Longlist v3.0
 
 The BatteryPass-Ready Data Attribute Longlist v3.0 (#61, #62, #71, #73) settles what the Registry's elements mean:
