@@ -121,6 +121,9 @@ bat:batteryStatus   xw:codeNamespace "https://repository.product-passport.ec.eur
 [] xw:euField bat:expectedLifetimeYears ; xw:ours eubat:hasExpectedLifetime ; xw:form xw:Plain ; xw:theirDatatype xsd:positiveInteger ; xw:ourDatatype xsd:integer ; xw:ourUnit "ANN" ; xw:via eubat:hasTechnicalSpecifications ; xw:subgroup true .
 [] xw:euField bat:expectedLifetimeCyclesRest ; xw:ours <urn:xw:v:expectedRemainingCycles> ; xw:form xw:Plain ; xw:theirDatatype xsd:positiveInteger ; xw:ourDatatype xsd:integer ; xw:subgroup true .
 [] xw:euField bat:numberOfChargingCycles ; xw:ours <urn:xw:v:hasCycleCount> ; xw:form xw:Plain ; xw:theirDatatype xsd:nonNegativeInteger ; xw:ourDatatype xsd:integer ; xw:ourUnit "C62" .
+# Annex VII "number of full charging and discharging cycles": one count, so the discharging cycles are the same full cycles.
+# Lift only: lowering both Registry counts into the one full-cycle count would merge two different numbers.
+[] xw:euField bat:numberOfDischargingCycles ; xw:ours <urn:xw:v:hasCycleCount> ; xw:form xw:Plain ; xw:theirDatatype xsd:nonNegativeInteger ; xw:ourDatatype xsd:integer ; xw:ourUnit "C62" ; xw:subgroup true ; xw:lowerSkip true .
 [] xw:euField bat:extinguishingAgent ; xw:ours eubat:extinguishingAgent ; xw:form xw:Text ; xw:via eubat:hasEndOfLifeInfo .
 # The detailed composition as text; eubat:hasMaterialComposition keeps it per material.
 [] xw:euField bat:detailedComposition ; xw:ours eubat:compositionDescription ; xw:form xw:Text .

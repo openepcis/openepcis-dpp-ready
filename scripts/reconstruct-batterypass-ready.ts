@@ -31,6 +31,8 @@
  * --as-of   the passport as it stood then: only events up to that time are folded (a date alone
  *           means the end of that day, UTC).
  * --eu-dpp  also write the EU DPP Registry document (crosswalk profile eu-dpp, scripts/export-eu-dpp.ts).
+ * --note-language  language tag of the negative events' notes (EPCIS carries them untagged), default
+ *           en; the EU DPP Registry accepts only language-region tags (en-GB).
  *
  * Besides the measured values, the events set the battery status (eubat:Waste on collection or
  * destruction), the passport status (inactive on decommissioning, archived when the battery is
@@ -40,7 +42,7 @@
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { foldItemEvents, inferTargetEpc, parseEpcisEvents, type FoldEvent } from "./passport/assemble-core.ts";
+import { foldItemEvents, inferTargetEpc, parseEpcisEvents, SOC_EDGES, TEMPERATURE_EDGES, type FoldEvent, type Histogram } from "./passport/assemble-core.ts";
 import { exportBatteryPassReadyDoc, type ReadyExport } from "./export-batterypass-ready.ts";
 import { exportEuDppDoc, reportFindings, type EuDppExport } from "./export-eu-dpp.ts";
 
@@ -154,11 +156,58 @@ function resultUom(o: unknown, parameter: string): string | undefined {
   return undefined;
 }
 
+function histogramNode(h: Histogram, rangeUnit: string): Obj {
+  return {
+    type: "eubat:Histogram",
+    "eubat:binRangeUnitCode": rangeUnit,
+    "eubat:binValueUnitCode": "HUR",
+    "eubat:hasBin": h.hours.map((v, i) => ({
+      type: "eubat:HistogramBin",
+      "eubat:binLowerBound": String(h.edges[i]),
+      "eubat:binUpperBound": String(h.edges[i + 1]),
+      "eubat:binValue": String(v),
+    })),
+  };
+}
+
+/**
+ * Annex VII Part B values of the battery state that come from the event stream as a whole: the
+ * state-of-charge and temperature histograms (time in band), the remaining power capability per
+ * state of charge (as sub-assessments, the model's form) and the remaining cycles (the model's
+ * expected cycle life less the counted full cycles).
+ */
+function applyUsage(passport: Obj, state: Obj, fold: ReturnType<typeof foldItemEvents>): void {
+  const soc = fold.histogram("eubat:StateOfCharge", SOC_EDGES);
+  if (soc.readings) state["eubat:hasStateOfChargeHistogram"] = histogramNode(soc, "P1");
+  const temp = fold.histogram("Temperature", TEMPERATURE_EDGES);
+  if (temp.readings) state["eubat:hasTemperatureHistogram"] = histogramNode(temp, "CEL");
+  const power = fold.atStateOfCharge("eubat:PowerCapability");
+  if (power.length) {
+    const base = String(passport.id ?? "");
+    state["oea:hasSubAssessment"] = power.map((p) => ({
+      id: `${base}#remaining-power-${p.soc}`,
+      type: "oea:TestExecution",
+      "oea:hasCondition": { type: "oea:AssessmentCondition", "oea:hasConditionType": { "@id": "eubat:StateOfChargeLevel" },
+        "oea:hasConditionValue": { type: "gs1:QuantitativeValue", "gs1:value": p.soc, "gs1:unitCode": "P1" } },
+      "oea:hasResult": { type: "oea:MeasurementResult", "oea:hasObservedParameter": { "@id": "eubat:PowerCapability" },
+        "oea:hasMeasuredValue": { type: "gs1:QuantitativeValue", "gs1:value": literal(p.value), "gs1:unitCode": p.uom ?? "KWT" } },
+    }));
+  }
+  const cycleLife = findResult(passport, "eubat:CycleLife");
+  const cycles = fold.maxVal("eubat:FullCycleCount");
+  if (cycleLife !== undefined && cycles !== undefined) {
+    const indicators = arr(state["oea:hasIndicator"]).filter((i) => idOf(i["oea:hasIndicatorKind"]) !== "eubat:RemainingCycles");
+    indicators.push({ type: "oea:Indicator", "oea:hasIndicatorKind": { "@id": "eubat:RemainingCycles" },
+      "oea:hasIndicatorValue": { type: "gs1:QuantitativeValue", "gs1:value": Math.max(1, Math.round(cycleLife - cycles)), "gs1:unitCode": "C62" } });
+    state["oea:hasIndicator"] = indicators;
+  }
+}
+
 /**
  * Battery status, passport status and negative events from the event stream onto the passport.
  * Only what an event states is changed: a passport whose events say nothing keeps its layers' values.
  */
-function applyLifecycle(passport: Obj, fold: ReturnType<typeof foldItemEvents>): void {
+function applyLifecycle(passport: Obj, fold: ReturnType<typeof foldItemEvents>, noteLanguage = "en"): void {
   const lc = fold.lifecycle;
   if (lc.batteryStatus) passport["schema:status"] = { "@id": lc.batteryStatus };
   if (lc.passportStatus) passport["oec:passportStatus"] = lc.passportStatus;
@@ -173,13 +222,13 @@ function applyLifecycle(passport: Obj, fold: ReturnType<typeof foldItemEvents>):
       "eubat:eventDate": n.timeIso,
       ...(n.eventID ? { "eubat:incidentId": n.eventID } : {}),
       ...(n.reportUrls[0] ? { "eubat:incidentReportUrl": n.reportUrls[0] } : {}),
-      ...(n.note ? { "eubat:note": { "@value": n.note, "@language": "en" } } : {}),
+      ...(n.note ? { "eubat:note": { "@value": n.note, "@language": noteLanguage } } : {}),
     }));
   }
 }
 
 /** `layers`: file paths or parsed JSON-LD documents, coarsest first. `asOf`: the passport as it stood then. */
-export async function reconstructReady(opts: { layers: (string | Obj)[]; events: string; epc?: string; asOf?: string }): Promise<ReadyReconstruction> {
+export async function reconstructReady(opts: { layers: (string | Obj)[]; events: string; epc?: string; asOf?: string; noteLanguage?: string }): Promise<ReadyReconstruction> {
   const passport = mergeLayers(opts.layers.map((l) => (typeof l === "string" ? JSON.parse(readFileSync(l, "utf8")) : structuredClone(l))));
   const allEvs = parseEpcisEvents(loadEventDocs(opts.events));
   const targetEpc = opts.epc ?? passport.id ?? inferTargetEpc(allEvs);
@@ -230,7 +279,8 @@ export async function reconstructReady(opts: { layers: (string | Obj)[]; events:
   if (fold.deepDischarge > 0) put("eubat:DeepDischargeEvents", fold.deepDischarge, "C62");
   put("eubat:BatteryTemperature", fold.opTemp, "CEL");
   if (fold.lastTimeIso) passport["oec:lastUpdated"] = fold.lastTimeIso;
-  applyLifecycle(passport, fold);
+  applyUsage(passport, state, fold);
+  applyLifecycle(passport, fold, opts.noteLanguage);
 
   return {
     passport,
@@ -255,7 +305,7 @@ if (process.argv[1]?.endsWith("reconstruct-batterypass-ready.ts")) {
     .split(",")
     .map((s) => s.trim());
   const events = a.events ?? "extensions/eu/battery/epcis/amperia-staxwall-lifecycle.jsonld";
-  const res = await reconstructReady({ layers, events, epc: a.epc, asOf: a["as-of"] });
+  const res = await reconstructReady({ layers, events, epc: a.epc, asOf: a["as-of"], noteLanguage: a["note-language"] });
   const { docs, findings } = res.export;
   if (a.passport) writeFileSync(a.passport, JSON.stringify(res.passport, null, 2) + "\n");
   if (a["eu-dpp"]) {

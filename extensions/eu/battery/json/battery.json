@@ -169,6 +169,20 @@
       "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32008R1272"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/Histogram",
+      "localName": "Histogram",
+      "label": "Histogram",
+      "comment": "The time a battery spent in each band of an observed quantity (state of charge, temperature),\nas bins with a lower and upper bound in the unit eubat:binRangeUnitCode and a value in\neubat:binValueUnitCode (hours). Annex VII Part B of Regulation (EU) 2023/1542 requires the\nstate-of-charge and the environmental-condition histogram for stationary and other industrial\nbatteries; the EU DPP Registry states them as stateOfChargeHistogram / environmentalConditionHistogram.",
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/HistogramBin",
+      "localName": "HistogramBin",
+      "label": "Histogram Bin",
+      "comment": "One band of an eubat:Histogram: its bounds and the value (time spent) in it.",
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/eu/battery/Label",
       "localName": "Label",
       "label": "Label",
@@ -400,6 +414,86 @@
       "accessLevel": "Public",
       "accessLevelMandatedBy": "https://eur-lex.europa.eu/eli/reg/2023/1542",
       "accessLevelRationale": "Annex XIII(1)(a) via Annex VI Part A: battery model/type identification is public labelling information.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/binLowerBound",
+      "localName": "binLowerBound",
+      "label": "Bin Lower Bound",
+      "comment": "Lower bound of the band, inclusive, in the histogram's eubat:binRangeUnitCode.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/HistogramBin"
+      ],
+      "range": [
+        "xsd:decimal"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Part of a battery-state histogram; inherits its audience.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/binRangeUnitCode",
+      "localName": "binRangeUnitCode",
+      "label": "Bin Range Unit Code",
+      "comment": "UN/ECE Recommendation 20 code of the bounds' unit (P1 percent, CEL degree Celsius).",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/Histogram"
+      ],
+      "range": [
+        "xsd:string"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Part of a battery-state histogram; inherits its audience.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/binUpperBound",
+      "localName": "binUpperBound",
+      "label": "Bin Upper Bound",
+      "comment": "Upper bound of the band, exclusive (inclusive for the last band), in the histogram's eubat:binRangeUnitCode.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/HistogramBin"
+      ],
+      "range": [
+        "xsd:decimal"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Part of a battery-state histogram; inherits its audience.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/binValue",
+      "localName": "binValue",
+      "label": "Bin Value",
+      "comment": "The value of the band, in the histogram's eubat:binValueUnitCode (for the Annex VII histograms: hours spent in the band).",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/HistogramBin"
+      ],
+      "range": [
+        "xsd:decimal"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Part of a battery-state histogram; inherits its audience.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/binValueUnitCode",
+      "localName": "binValueUnitCode",
+      "label": "Bin Value Unit Code",
+      "comment": "UN/ECE Recommendation 20 code of the bin values' unit (HUR hour).",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/Histogram"
+      ],
+      "range": [
+        "xsd:string"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Part of a battery-state histogram; inherits its audience.",
       "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
     },
     {
@@ -754,6 +848,25 @@
       "accessLevel": "Public",
       "accessLevelMandatedBy": "https://eur-lex.europa.eu/eli/reg/2023/1542",
       "accessLevelRationale": "Annex XIII(1)(a) via Annex VI Part A: critical raw materials present above 0.1 % w/w must be stated publicly; only the per-material CRM flags inside the detailed composition are AuthorizedOnly.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/cycleLifeTestDescription",
+      "localName": "cycleLifeTestDescription",
+      "label": "Cycle Life Test Description",
+      "comment": "The reference test the expected cycle life was determined with, as text (Annex IV Part A; EU DPP Registry cycleLifeReferenceTest), next to the test method's URL (oea:hasMethod).",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/PerformanceDurabilityTest"
+      ],
+      "range": [
+        "rdf:langString"
+      ],
+      "exactMatch": [
+        "https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#cycleLifeReferenceTest"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "Public",
+      "accessLevelRationale": "The cycle-life reference test is public in the EU DPP Registry (read: public), like eubat:temperatureRangeTestDescription.",
       "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
     },
     {
@@ -1346,6 +1459,22 @@
         "ProfessionalRepairer",
         "Recycler"
       ]
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/hasBin",
+      "localName": "hasBin",
+      "label": "Bin",
+      "comment": "",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/Histogram"
+      ],
+      "range": [
+        "https://ref.openepcis.org/extensions/eu/battery/HistogramBin"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Part of a battery-state histogram; inherits its audience.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
     },
     {
       "id": "https://ref.openepcis.org/extensions/eu/battery/hasCarbonFootprintDeclaration",
@@ -2623,6 +2752,25 @@
       "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
     },
     {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/hasStateOfChargeHistogram",
+      "localName": "hasStateOfChargeHistogram",
+      "label": "State of Charge Histogram",
+      "comment": "Time spent per state-of-charge band (bounds in percent, values in hours), as folded from the battery's state-of-charge readings.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/BatteryStateAssessment"
+      ],
+      "range": [
+        "https://ref.openepcis.org/extensions/eu/battery/Histogram"
+      ],
+      "exactMatch": [
+        "https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#stateOfChargeHistogram"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "State-of-charge history is usage telemetry of Art. 14 / Annex VII, for the legitimate-interest audience (EU DPP Registry: purchaser, third parties acting for them, authorities, Commission).",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
       "id": "https://ref.openepcis.org/extensions/eu/battery/hasSubstanceLocation",
       "localName": "hasSubstanceLocation",
       "label": "Substance Location",
@@ -2733,6 +2881,25 @@
       "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
       "accessLevel": "Public",
       "accessLevelRationale": "Container for the Annex IV Part A rated performance and durability parameters that Annex XIII(1)(g)-(p) makes public.",
+      "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
+    },
+    {
+      "id": "https://ref.openepcis.org/extensions/eu/battery/hasTemperatureHistogram",
+      "localName": "hasTemperatureHistogram",
+      "label": "Temperature Histogram",
+      "comment": "Time spent per battery-temperature band (bounds in degrees Celsius, values in hours): the temperature member of the environmental-condition histogram set.",
+      "domain": [
+        "https://ref.openepcis.org/extensions/eu/battery/BatteryStateAssessment"
+      ],
+      "range": [
+        "https://ref.openepcis.org/extensions/eu/battery/Histogram"
+      ],
+      "closeMatch": [
+        "https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#environmentalConditionHistogram"
+      ],
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542",
+      "accessLevel": "AuthorizedOnly",
+      "accessLevelRationale": "Temperature history is usage telemetry of Art. 14 / Annex VII, like eubat:hasStateOfChargeHistogram.",
       "accessLevelSource": "https://eur-lex.europa.eu/eli/reg/2023/1542"
     },
     {

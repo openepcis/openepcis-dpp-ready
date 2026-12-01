@@ -37,8 +37,12 @@ type Obj = Record<string, any>;
 export interface Ready3Export {
   docs: Obj[];
   /** Per document: the schemas it was checked against, required values missing, wrong forms. */
-  findings: { schemas: string[]; missing: string[]; form: string[] }[];
+  findings: { schemas: string[]; missing: string[]; form: string[]; accepted: string[] }[];
 }
+
+/** Wrong forms a defect of the EU Registry release makes unavoidable (eu-dpp profile, structure.accepted). */
+const ACCEPTED: { gap: number; re: RegExp }[] = (JSON.parse(readFileSync(join(ROOT, "extensions/common/interop/crosswalk/eu-dpp/profile.json"), "utf8"))
+  .structure?.accepted ?? []).map((a: { gap: number; match: string }) => ({ gap: a.gap, re: new RegExp(a.match) }));
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 (addFormats as unknown as (a: unknown) => void)(ajv);
@@ -90,7 +94,8 @@ export async function exportBatteryPassReady3Doc(passport: Obj): Promise<Ready3E
         (e.keyword === "required" || e.keyword === "dependentRequired" ? missing : form).push(msg);
       }
     }
-    return { schemas, missing: [...new Set(missing)], form: [...new Set(form)] };
+    const accepted = form.filter((m) => ACCEPTED.some((a) => a.re.test(m)));
+    return { schemas, missing: [...new Set(missing)], form: [...new Set(form.filter((m) => !accepted.includes(m)))], accepted: [...new Set(accepted)] };
   });
   return { docs, findings };
 }
@@ -113,6 +118,7 @@ if (process.argv[1]?.endsWith("export-batterypass-ready-3.ts")) {
     console.error(`${docs[i].uniqueProductIdentifier ?? `document ${i + 1}`} (${f.schemas.join(" + ")}): ${f.missing.length} required value(s) missing, ${f.form.length} wrong form(s)`);
     for (const m of f.missing) console.error(`  missing  ${m}`);
     for (const m of f.form) console.error(`  FORM     ${m}`);
+    for (const m of f.accepted) console.error(`  accepted ${m} (EU Registry release defect, eu-dpp profile)`);
   });
   if (findings.some((f) => f.form.length)) process.exit(1);
 }

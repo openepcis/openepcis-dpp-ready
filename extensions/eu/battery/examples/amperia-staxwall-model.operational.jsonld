@@ -338,19 +338,34 @@
     },
     "hasPerformanceTest": {
       "type": "PerformanceDurabilityTest",
+      "cycleLifeTestDescription": [
+        {
+          "@language": "en",
+          "@value": "Cycle life per IEC 62660-1:2018, 0.5 C charge and discharge at 25 °C, 100 % depth of discharge, until 80 % of rated capacity"
+        }
+      ],
       "hasMethod": {
         "type": "TestMethod",
         "methodUrl": "https://www.iec.ch/standards/62660-1"
       },
-      "hasParameterSetting": {
-        "type": "ParameterSetting",
-        "hasParameter": "https://ref.openepcis.org/extensions/eu/battery/ChargeCRate",
-        "hasParameterValue": {
-          "type": "QuantitativeValue",
-          "unitCode": "C62",
-          "value": "0.5"
+      "hasParameterSetting": [
+        {
+          "hasParameter": "https://ref.openepcis.org/extensions/eu/battery/ChargeCRate",
+          "hasParameterValue": {
+            "type": "QuantitativeValue",
+            "unitCode": "C62",
+            "value": "0.5"
+          }
+        },
+        {
+          "hasParameter": "https://ref.openepcis.org/extensions/eu/battery/DischargeCRate",
+          "hasParameterValue": {
+            "type": "QuantitativeValue",
+            "unitCode": "C62",
+            "value": "0.5"
+          }
         }
-      },
+      ],
       "hasResult": [
         {
           "hasMeasuredValue": {

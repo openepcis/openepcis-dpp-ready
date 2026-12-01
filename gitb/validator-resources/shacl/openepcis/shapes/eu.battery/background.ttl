@@ -5897,6 +5897,81 @@ _:b193 rdf:first <https://ref.openepcis.org/extensions/eu/battery/AuthoritiesOnl
     rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
     dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
     skos:closeMatch <urn:samm:io.BatteryPass.Performance:1.2.1#stateOfCharge>.
+<https://ref.openepcis.org/extensions/eu/battery/Histogram> a owl:Class;
+    rdfs:label "Histogram"@en;
+    rdfs:comment "The time a battery spent in each band of an observed quantity (state of charge, temperature),\nas bins with a lower and upper bound in the unit eubat:binRangeUnitCode and a value in\neubat:binValueUnitCode (hours). Annex VII Part B of Regulation (EU) 2023/1542 requires the\nstate-of-charge and the environmental-condition histogram for stationary and other industrial\nbatteries; the EU DPP Registry states them as stateOfChargeHistogram / environmentalConditionHistogram."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "No GS1, SEMICeu, schema.org or CIRPASS-2 equivalent; the EU DPP Registry has the structure (dppcom bin / lowerBound / upperBound / binValue) but no class for it."@en.
+<https://ref.openepcis.org/extensions/eu/battery/HistogramBin> a owl:Class;
+    rdfs:label "Histogram Bin"@en;
+    rdfs:comment "One band of an eubat:Histogram: its bounds and the value (time spent) in it."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "No upstream class; the EU DPP Registry bin object."@en.
+<https://ref.openepcis.org/extensions/eu/battery/hasStateOfChargeHistogram> a owl:ObjectProperty;
+    rdfs:label "State of Charge Histogram"@en;
+    rdfs:comment "Time spent per state-of-charge band (bounds in percent, values in hours), as folded from the battery's state-of-charge readings."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:exactMatch <https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#stateOfChargeHistogram>;
+    rdfs:range <https://ref.openepcis.org/extensions/eu/battery/Histogram>;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/BatteryStateAssessment>.
+<https://ref.openepcis.org/extensions/eu/battery/hasTemperatureHistogram> a owl:ObjectProperty;
+    rdfs:label "Temperature Histogram"@en;
+    rdfs:comment "Time spent per battery-temperature band (bounds in degrees Celsius, values in hours): the temperature member of the environmental-condition histogram set."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:closeMatch <https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#environmentalConditionHistogram>;
+    rdfs:range <https://ref.openepcis.org/extensions/eu/battery/Histogram>;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/BatteryStateAssessment>.
+<https://ref.openepcis.org/extensions/eu/battery/hasBin> a owl:ObjectProperty;
+    rdfs:label "Bin"@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "The EU DPP Registry dppcom bin."@en;
+    rdfs:range <https://ref.openepcis.org/extensions/eu/battery/HistogramBin>;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/Histogram>.
+<https://ref.openepcis.org/extensions/eu/battery/binLowerBound> a owl:DatatypeProperty;
+    rdfs:label "Bin Lower Bound"@en;
+    rdfs:comment "Lower bound of the band, inclusive, in the histogram's eubat:binRangeUnitCode."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "The EU DPP Registry dppcom lowerBound."@en;
+    rdfs:range xsd:decimal;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/HistogramBin>.
+<https://ref.openepcis.org/extensions/eu/battery/binUpperBound> a owl:DatatypeProperty;
+    rdfs:label "Bin Upper Bound"@en;
+    rdfs:comment "Upper bound of the band, exclusive (inclusive for the last band), in the histogram's eubat:binRangeUnitCode."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "The EU DPP Registry dppcom upperBound."@en;
+    rdfs:range xsd:decimal;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/HistogramBin>.
+<https://ref.openepcis.org/extensions/eu/battery/binValue> a owl:DatatypeProperty;
+    rdfs:label "Bin Value"@en;
+    rdfs:comment "The value of the band, in the histogram's eubat:binValueUnitCode (for the Annex VII histograms: hours spent in the band)."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "The EU DPP Registry dppcom binValue."@en;
+    rdfs:range xsd:decimal;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/HistogramBin>.
+<https://ref.openepcis.org/extensions/eu/battery/binRangeUnitCode> a owl:DatatypeProperty;
+    rdfs:label "Bin Range Unit Code"@en;
+    rdfs:comment "UN/ECE Recommendation 20 code of the bounds' unit (P1 percent, CEL degree Celsius)."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "The EU DPP Registry dppcom binRangeUnit, as a UN/ECE code like gs1:unitCode."@en;
+    rdfs:range xsd:string;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/Histogram>.
+<https://ref.openepcis.org/extensions/eu/battery/binValueUnitCode> a owl:DatatypeProperty;
+    rdfs:label "Bin Value Unit Code"@en;
+    rdfs:comment "UN/ECE Recommendation 20 code of the bin values' unit (HUR hour)."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:note "The EU DPP Registry dppcom binValueUnit, as a UN/ECE code like gs1:unitCode."@en;
+    rdfs:range xsd:string;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/Histogram>.
 <https://ref.openepcis.org/extensions/eu/battery/RemainingCycles> a <https://ref.openepcis.org/extensions/common/assessment/IndicatorKind>;
     rdfs:label "Remaining Cycles"@en;
     rdfs:comment "Estimated remaining full charge-discharge cycles (unitCode C62). Replaces eubat:expectedRemainingCycles."@en;
@@ -6227,6 +6302,14 @@ _:b193 rdf:first <https://ref.openepcis.org/extensions/eu/battery/AuthoritiesOnl
     skos:exactMatch <https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#detailedComposition>;
     rdfs:range rdf:langString;
     rdfs:domain gs1:Product.
+<https://ref.openepcis.org/extensions/eu/battery/cycleLifeTestDescription> a owl:DatatypeProperty;
+    rdfs:label "Cycle Life Test Description"@en;
+    rdfs:comment "The reference test the expected cycle life was determined with, as text (Annex IV Part A; EU DPP Registry cycleLifeReferenceTest), next to the test method's URL (oea:hasMethod)."@en;
+    rdfs:isDefinedBy <https://ref.openepcis.org/extensions/eu/battery/>;
+    dcterms:source <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1542>;
+    skos:exactMatch <https://repository.product-passport.ec.europa.eu/product/batteries/vocabs/battery-vocabulary#cycleLifeReferenceTest>;
+    rdfs:range rdf:langString;
+    rdfs:domain <https://ref.openepcis.org/extensions/eu/battery/PerformanceDurabilityTest>.
 <https://ref.openepcis.org/extensions/eu/battery/temperatureRangeTestDescription> a owl:DatatypeProperty;
     rdfs:label "Temperature Range Test Description"@en;
     rdfs:comment "How the temperature range the battery withstands when not in use was determined, as text (Annex XIII(1)(l))."@en;
