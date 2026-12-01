@@ -1,0 +1,37 @@
+# Usage values of the battery state the Registry states in its own shapes (industrial subgroup):
+# the current self-discharging rate with the time of the passport's latest update; the negative
+# events as one language-tagged text per language of their notes (date, type, severity, note,
+# separated by "; "); the cycle-life reference test, the performance test's eubat:cycleLifeTestDescription.
+CONSTRUCT {
+  ?r bat:selfDischargingRateSet ?sd . ?sd dppcom:recordedTime ?when ; bat:selfDischargingRate ?rate . ?rate dppcom:value ?rv ; dppcom:unit unit:percent .
+  ?r bat:negativeEvents ?ne .
+  ?r bat:cycleLifeReferenceTest ?mn .
+}
+WHERE {
+  GRAPH <urn:xw:roots> { ?r xw:spec "product/batteries/1.0.0" ; xw:spec ?sg } FILTER(CONTAINS(?sg, "/subgroup/ind/"))
+  {
+    GRAPH <urn:xw:in> { ?r eubat:hasBatteryState ?a . ?a oea:hasResult ?res . ?res oea:hasObservedParameter eubat:SelfDischargeRate ; oea:hasMeasuredValue ?q . ?q gs1:value ?v ; gs1:unitCode "P1" }
+    GRAPH <urn:xw:in> { ?r oec:lastUpdated ?lu }
+    BIND(xsd:double(STR(?v)) AS ?rv) BIND(xsd:dateTime(STR(?lu)) AS ?when)
+    BIND(BNODE() AS ?sd) BIND(BNODE() AS ?rate)
+  } UNION {
+    {
+      SELECT ?r ?lang (GROUP_CONCAT(?line; separator="; ") AS ?text) WHERE {
+        {
+          SELECT ?r ?d ?line ?lang WHERE {
+            GRAPH <urn:xw:in> { ?r oec:hasPerformanceInfo/eubat:hasNegativeEvents ?e . ?e eubat:hasEventType ?t ; eubat:eventDate ?d ; eubat:note ?note }
+            OPTIONAL { GRAPH <urn:xw:in> { ?e eubat:hasIncidentSeverity ?sev } }
+            FILTER(LANG(?note) != "")
+            BIND(LANG(?note) AS ?lang)
+            BIND(CONCAT(SUBSTR(STR(?d), 1, 10), " ", REPLACE(STR(?t), "^.*[/#]", ""),
+                        IF(BOUND(?sev), CONCAT(" (", REPLACE(STR(?sev), "^.*[/#]", ""), ")"), ""), ": ", STR(?note)) AS ?line)
+          } ORDER BY ?d
+        }
+      } GROUP BY ?r ?lang
+    }
+    BIND(STRLANG(?text, ?lang) AS ?ne)
+  } UNION {
+    GRAPH <urn:xw:in> { ?r eubat:hasTechnicalSpecifications/eubat:hasPerformanceTest ?pt . ?pt eubat:cycleLifeTestDescription ?mn }
+    FILTER(LANG(?mn) != "")
+  }
+}

@@ -194,7 +194,21 @@ export function parseDigitalLink(epc: string): { gtin?: string; serial?: string 
 }
 
 /** A single contributing sensor reading, for provenance display. */
-export interface Reading { value: number; timeIso: string; bizStep?: string; eventID?: string }
+export interface Reading { value: number; timeIso: string; bizStep?: string; eventID?: string; uom?: string; windowMinutes?: number }
+
+/** A time-in-band histogram (Annex VII Part B): bins over `edges`, hours per bin. */
+export interface Histogram {
+  /** Bin bounds: bin i is [edges[i], edges[i+1]); the last bin includes its upper bound. */
+  edges: number[];
+  /** Hours spent per bin. */
+  hours: number[];
+  /** Readings that contributed (those with a startTime..endTime window). */
+  readings: number;
+}
+
+/** Standard bands: state of charge in 10 % steps, battery temperature in 10 °C steps from -20 to 60 °C. */
+export const SOC_EDGES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+export const TEMPERATURE_EDGES = [-20, -10, 0, 10, 20, 30, 40, 50, 60];
 
 /** A negative event of the battery, for eubat:hasNegativeEvents. */
 export interface NegativeEventRecord extends NegativeEventInfo {
@@ -226,6 +240,14 @@ export interface FoldResult {
   maxVal(type: string): number | undefined;
   /** All readings of a metric type, ascending — the provenance trail. */
   readings(type: string): Reading[];
+  /**
+   * Time spent per band of a metric: each reading that states a window (sensorMetadata startTime..
+   * endTime, e.g. a weekly BMS aggregate) adds the window's hours to the band of its value (for an
+   * aggregate, its mean). Values outside the edges count in the first / last band.
+   */
+  histogram(type: string, edges: number[]): Histogram;
+  /** Readings of `type` taken together with a eubat:StateOfChargeLevel report in the same event, latest per level. */
+  atStateOfCharge(type: string): { soc: number; value: number; uom?: string; timeIso: string; eventID?: string }[];
   buckets: { above: number; below: number; chargingAbove: number; chargingBelow: number };
   deepDischarge: number;
   /** Latest representative operating temperature (from a non-excursion reading). */
@@ -252,7 +274,28 @@ export function foldItemEvents(
   const subj = evs.filter((e) => e.role === "subject");
 
   const readings = (type: string): Reading[] =>
-    subj.flatMap((e) => e.reports.filter((r) => r.type === type).map((r) => ({ value: r.value, timeIso: e.timeIso, bizStep: e.bizStep, eventID: e.eventID })));
+    subj.flatMap((e) => e.reports.filter((r) => r.type === type).map((r) => ({ value: r.value, timeIso: e.timeIso, bizStep: e.bizStep, eventID: e.eventID, uom: r.uom, windowMinutes: r.windowMinutes })));
+  const histogram = (type: string, edges: number[]): Histogram => {
+    const hours = new Array(Math.max(edges.length - 1, 0)).fill(0);
+    let n = 0;
+    for (const r of readings(type)) {
+      if (!r.windowMinutes || hours.length === 0) continue;
+      let i = edges.findIndex((lo, k) => k < edges.length - 1 && r.value >= lo && r.value < edges[k + 1]);
+      if (i < 0) i = r.value < edges[0] ? 0 : hours.length - 1;
+      hours[i] += r.windowMinutes / 60;
+      n++;
+    }
+    return { edges, hours: hours.map((h) => Math.round(h * 10) / 10), readings: n };
+  };
+  const atStateOfCharge = (type: string) => {
+    const byLevel = new Map<number, { soc: number; value: number; uom?: string; timeIso: string; eventID?: string }>();
+    for (const e of subj) {
+      const soc = e.reports.find((r) => r.type === "eubat:StateOfChargeLevel")?.value;
+      if (soc === undefined) continue;
+      for (const r of e.reports.filter((x) => x.type === type)) byLevel.set(soc, { soc, value: r.value, uom: r.uom, timeIso: e.timeIso, eventID: e.eventID });
+    }
+    return [...byLevel.values()].sort((a, b) => b.soc - a.soc);
+  };
   const latest = (type: string): number | undefined => { const xs = readings(type); return xs.length ? xs[xs.length - 1].value : undefined; };
   const maxVal = (type: string): number | undefined => { const xs = readings(type); return xs.length ? Math.max(...xs.map((x) => x.value)) : undefined; };
 
@@ -285,7 +328,7 @@ export function foldItemEvents(
     .filter((e) => e.negative)
     .map((e) => ({ ...(e.negative as NegativeEventInfo), eventID: e.eventID, timeIso: e.timeIso }));
 
-  return { events: evs, negativeEvents, lifecycle: lifecycleOf(known, target, evs), latest, maxVal, readings, buckets, deepDischarge, opTemp, lastTimeIso };
+  return { events: evs, negativeEvents, lifecycle: lifecycleOf(known, target, evs), latest, maxVal, readings, histogram, atStateOfCharge, buckets, deepDischarge, opTemp, lastTimeIso };
 }
 
 const RECOVERY = /BizStep-recovery$|(^|\/|:)recycling$/;

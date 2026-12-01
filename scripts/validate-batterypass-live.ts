@@ -26,6 +26,10 @@
  * e.g. tag=Stationary_Industrial_Above_2kWh_2.0.1; the server files 2.0.1 schemas under
  * version "Guide". Pass tag and version to override (the Feb 2027 subsets are <Category>_Feb27_2.0.1).
  *
+ * 3.0.0 documents (the flat EU DPP Registry shape, scripts/export-batterypass-ready-3.ts) are
+ * recognised and checked against EV / LMT or the industrial minimum + sub-category schema
+ * (BPASS_V3_SUBCATEGORY=stationary|other, default stationary; BPASS_V3_VERSION for the server's label).
+ *
  * Which schemas (tag, version) the server offers: --list (GET /Schemas).
  *
  * The same 2.0.1 schemas are validated offline, with no login, by `pnpm run validate:target` and by
@@ -127,6 +131,21 @@ async function listSchemas(): Promise<void> {
   console.log((await res.text()).slice(0, 8000));
 }
 
+/**
+ * The GEFEG tags for a 3.0.0 document (flat, EU DPP Registry shape): EV / LMT, or for an industrial
+ * battery the registry minimum plus the sub-category schema. The sub-category is not in the document
+ * (the Registry knows only "industrial"); BPASS_V3_SUBCATEGORY=stationary|other picks it, default
+ * stationary.
+ */
+function tagsForV3(doc: any): string[] | undefined {
+  const specs: string[] = Array.isArray(doc?.contentSpecificationIds) ? doc.contentSpecificationIds : [];
+  if (!specs.length || doc.batteryPassportData) return undefined;
+  if (specs.some((x) => x.includes("/subgroup/evb/"))) return ["EV_3.0.0"];
+  if (specs.some((x) => x.includes("/subgroup/lmt/"))) return ["LMT_3.0.0"];
+  const sub = (process.env.BPASS_V3_SUBCATEGORY ?? "stationary") === "other" ? "other" : "stationary";
+  return ["Industrial_registry_minimum_requirements_3.0.0", `Industrial_${sub}_specific_requirements_3.0.0`];
+}
+
 /** The GEFEG tag for a 2.0.1 document: the schema file the crosswalk profile picks for its category. */
 function tagFor(doc: any): string | undefined {
   const profile = JSON.parse(readFileSync(new URL("../extensions/common/interop/crosswalk/batterypass/profile.json", import.meta.url), "utf-8"));
@@ -148,20 +167,32 @@ function findKey(o: any, key: string): any {
 
 async function main() {
   if (process.argv[2] === "--list") return listSchemas();
-  const [file, tagArg, version = "Guide"] = process.argv.slice(2);
+  const [file, tagArg, versionArg] = process.argv.slice(2);
   if (!file) {
     console.error("usage: (BPASS_TOKEN=… | BPASS_USER=… BPASS_PASSWORD=…) tsx scripts/validate-batterypass-live.ts <file.json> [tag] [version]");
     process.exit(2);
   }
   const body = readFileSync(file, "utf-8");
-  const tag = tagArg ?? tagFor(JSON.parse(body));
-  if (!tag) {
-    console.error("no 2.0.1 schema for this batteryCategoryValue; pass the tag explicitly (see --list)");
+  const doc = JSON.parse(body);
+  const v3 = tagsForV3(doc);
+  // the server files 2.0.1 schemas under version "Guide"; the 3.0.0 label is read from --list
+  const version = versionArg ?? (v3 ? process.env.BPASS_V3_VERSION ?? "3.0.0" : "Guide");
+  const tags = tagArg ? [tagArg] : v3 ?? [tagFor(doc)].filter((t): t is string => !!t);
+  if (!tags.length) {
+    console.error("no schema for this document; pass the tag explicitly (see --list)");
     process.exit(2);
   }
-  console.error(`tag=${tag} version=${version}`);
   const token = await resolveToken();
+  let failed = false;
+  for (const tag of tags) {
+    console.error(`tag=${tag} version=${version}`);
+    failed = (await validateOne(body, tag, version, token)) || failed;
+  }
+  if (failed) process.exit(1);
+}
 
+/** POST one document against one GEFEG schema; true when the validator reports errors. */
+async function validateOne(body: string, tag: string, version: string, token: string): Promise<boolean> {
   const url = `${BASE}?tag=${encodeURIComponent(tag)}&version=${encodeURIComponent(version)}&variant=${encodeURIComponent('""')}&language=EN`;
 
   const res = await fetch(url, {
@@ -189,7 +220,7 @@ async function main() {
     parsed = JSON.parse(text);
   } catch {
     console.log(text.slice(0, 4000));
-    return;
+    return res.status >= 400;
   }
 
   // The response carries a GEFEG validation protocol as an XML string.
@@ -203,19 +234,20 @@ async function main() {
       return { msg: decodeEntities(msg), xpath, level };
     });
     if (!errors.length) {
-      console.log("\n✅ VALID — no errors reported by the GEFEG validator.");
-      return;
+      console.log(`\n✅ VALID (${tag}) — no errors reported by the GEFEG validator.`);
+      return false;
     }
     console.log(`\n❌ ${errors.length} error(s) from the GEFEG validator:`);
     for (const e of errors) {
       console.log(`  [${e.level}] ${e.xpath}`);
       console.log(`        ${e.msg}`);
     }
-    return;
+    return true;
   }
 
   console.log("Unrecognised response shape:");
   console.log(JSON.stringify(parsed, null, 2).slice(0, 4000));
+  return true;
 }
 
 function decodeEntities(s: string): string {

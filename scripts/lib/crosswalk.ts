@@ -19,6 +19,7 @@
  * individuals) and <urn:xw:map> (mappings.ttl). The default graph is their union, so rules
  * anchor on the input with GRAPH <urn:xw:in> { … } and read hierarchy and tables anywhere.
  */
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DataFactory, Parser, Writer, type Quad } from "n3";
@@ -254,6 +255,24 @@ function namedTerms(p: Profile, direction: Direction): Set<string> {
   return out;
 }
 
+/**
+ * A rule that builds repeated nested objects across several solutions (histogram bins, ...) names
+ * them with urn:xw:node: IRIs, since a blank node of a CONSTRUCT template is new in every
+ * solution. They are helpers, not identifiers of the target: the output holds them as blank nodes.
+ */
+const HELPER = "urn:xw:node:";
+function helperNodesToBlank(quads: Quad[]): Quad[] {
+  if (!quads.some((q) => q.subject.value.startsWith(HELPER) || q.object.value.startsWith(HELPER))) return quads;
+  const df = DataFactory;
+  const blank = new Map<string, ReturnType<typeof df.blankNode>>();
+  const conv = <T extends Quad["subject"] | Quad["object"]>(t: T): T => {
+    if (t.termType !== "NamedNode" || !t.value.startsWith(HELPER)) return t;
+    if (!blank.has(t.value)) blank.set(t.value, df.blankNode(`xw${createHash("sha1").update(t.value).digest("hex").slice(0, 16)}`));
+    return blank.get(t.value) as unknown as T;
+  };
+  return quads.map((q) => df.quad(conv(q.subject), q.predicate, conv(q.object), q.graph));
+}
+
 const XSD = "http://www.w3.org/2001/XMLSchema#";
 const RDFS_RANGE = "http://www.w3.org/2000/01/rdf-schema#range";
 
@@ -376,6 +395,7 @@ export function convert(p: Profile, direction: Direction, input: Quad[]): Conver
     store.update(`DROP SILENT GRAPH <${G_OUT}>`);
   }
   result = result.filter((q) => !q.predicate.value.startsWith(VIRTUAL));
+  result = helperNodesToBlank(result);
 
   const unhandled = new Map<string, number>();
   const ok = p.handles[direction];

@@ -9,6 +9,35 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+### Added: BatteryPass-Ready 3.0.0 and the Annex VII Part B usage values in the EU DPP
+
+- **BatteryPass-Ready 3.0.0** vendored (pinned `7eca232b`, `pnpm sync:batterypass-ready 3.0.0`; the
+  sync script now keeps several releases, 2.0.1 stays for the `batterypass` profile). 3.0.0 is rebuilt
+  on the EU DPP Registry artefacts 1.0.0, so `scripts/export-batterypass-ready-3.ts`
+  (`pnpm export:batterypass-ready-3`) writes the EU DPP Registry document plus the 3.0.0 differences
+  (EN 18223 `dppStatus` values, `dppSchemaVersion`, `economicOperatorId`, `facilityId`) and checks it
+  against the 3.0.0 schemas of the category (industrial minimum + stationary / other, EV, LMT).
+  `validate-batterypass-live.ts` checks 3.0.0 documents against the GEFEG server too.
+- **The EU and the 3.0.0 status disagree:** the Registry release 1.0.0 knows only
+  `validStatus` / `invalidStatus`, 3.0.0 only `active` / `inactive` / `archived` / ... ; the two
+  documents carry different values (vendor/batterypass-ready/README.md).
+- **Usage values folded from the events** (`reconstruct-batterypass-ready.ts`): state-of-charge and
+  temperature histograms (time in band, from readings with a startTime..endTime window), the remaining
+  power capability per state of charge (a `eubat:PowerCapability` reading together with a
+  `eubat:StateOfChargeLevel` one), the remaining cycles (cycle life less counted cycles);
+  `--note-language` tags the negative events' notes.
+- **eu-dpp lift:** `stateOfChargeHistogram`, `environmentalConditionHistogramSet`, `negativeEvents`
+  (text per language), `selfDischargingRateSet`, `numberOfDischargingCycles` (lift only),
+  `cycleLifeReferenceTest`. A rule may name repeated nested objects `urn:xw:node:...`; the engine turns
+  them into blank nodes.
+- New terms: `eubat:Histogram`, `eubat:HistogramBin`, `eubat:hasStateOfChargeHistogram`,
+  `eubat:hasTemperatureHistogram`, `eubat:hasBin`, `eubat:binLowerBound` / `binUpperBound` /
+  `binValue` / `binRangeUnitCode` / `binValueUnitCode`, `eubat:cycleLifeTestDescription`. The
+  Amperia model example states its cycle-life test description and discharge C-rate.
+- Still open for 3.0.0 stationary: `ohmicResistance` and `remainingPowerCapability`. The Registry
+  artefacts do not say how they differ from `internalResistance` and `powerCapability`, so nothing is
+  mapped to them yet.
+
 ### Added: the battery passport's lifecycle comes from its EPCIS events
 
 `reconstruct-batterypass-ready.ts` and the shared fold (`scripts/passport/assemble-core.ts`) now

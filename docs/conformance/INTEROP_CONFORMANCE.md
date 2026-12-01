@@ -475,7 +475,7 @@ the publisher.
 | `eu-dpp/1.0.0/product/batteries/subgroup/lmt/1.0.0/tests/conforms/res1-batteries-lmt.json` | publisher | `lmt.res1` | valid |  |  |
 | `eu-dpp/1.0.0/product/batteries/subgroup/lmt/1.0.0/tests/conforms/res2-batteries-lmt.json` | publisher | `lmt.res2` | valid |  |  |
 | `eu-dpp/1.0.0/product/batteries/subgroup/lmt/1.0.0/tests/conforms/res3-batteries-lmt.json` | publisher | `lmt.res3` | valid |  |  |
-| `eu-dpp/tests/amperia-stationary-item/lifted.eu-dpp.json` | openepcis | `ind.pub` | conforms |  | 8 |
+| `eu-dpp/tests/amperia-stationary-item/lifted.eu-dpp.json` | openepcis | `ind.pub` | conforms |  | 11 |
 | `eu-dpp/tests/amperia-stationary-item/lifted.eu-dpp.json` | openepcis | `ind.res1` | valid |  |  |
 | `eu-dpp/tests/amperia-stationary-item/lifted.eu-dpp.json` | openepcis | `ind.res2` | valid |  |  |
 | `eu-dpp/tests/amperia-stationary-item/lifted.eu-dpp.json` | openepcis | `ind.res3` | valid |  |  |
@@ -495,7 +495,7 @@ the publisher.
 
 ### Accepted deviations
 
-- `/(SEM-COM-MSG-012|/(extinguishingAgent|detailedComposition|negativeEvents|cycleLifeReferenceTest|notInUseTemperatureRangeTest)[^ ]* (pattern|propertyNames))/`: Release 1.0.0 accepts a language-tagged text only with a region subtag (en-IE); plain BCP 47 tags such as en are rejected, and OpenEPCIS data has no region to add (crosswalk README, eu-dpp gap 1). (6 finding(s))
+- `/(SEM-COM-MSG-012|/(extinguishingAgent|detailedComposition|negativeEvents|cycleLifeReferenceTest|notInUseTemperatureRangeTest)[^ ]* (pattern|propertyNames))/`: Release 1.0.0 accepts a language-tagged text only with a region subtag (en-IE); plain BCP 47 tags such as en are rejected, and OpenEPCIS data has no region to add (crosswalk README, eu-dpp gap 1). (9 finding(s))
 - `/batteryIdentification (NodeConstraintComponent: SEM-BAT-MSG-010|dependentRequired: must have property batchNumber)/`: Release 1.0.0 accepts a model identifier only together with a batch number, so an item passport with a serial number but no batch cannot name its model (crosswalk README, eu-dpp gap 2). (3 finding(s))
 
 ## DPP Keystone v3

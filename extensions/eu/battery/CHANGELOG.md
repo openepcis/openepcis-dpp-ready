@@ -6,6 +6,10 @@ All notable changes to the Battery module will be documented in this file.
 
 ### Added
 
+- Annex VII Part B histograms: `eubat:Histogram`, `eubat:HistogramBin`, `eubat:hasStateOfChargeHistogram`,
+  `eubat:hasTemperatureHistogram`, `eubat:hasBin`, `eubat:binLowerBound`, `eubat:binUpperBound`, `eubat:binValue`,
+  `eubat:binRangeUnitCode`, `eubat:binValueUnitCode` (AuthorizedOnly).
+- `eubat:cycleLifeTestDescription` (Public, skos:exactMatch the Registry's cycleLifeReferenceTest).
 - `eubat:hasOriginalBattery` / `eubat:hasSuccessorBattery` (owl:inverseOf): the Article 77(6) link between a
   repurposed or remanufactured battery and the battery or batteries it was made from.
 

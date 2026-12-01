@@ -1,0 +1,33 @@
+# Annex VII Part B histograms of the battery state (eubat:hasStateOfChargeHistogram /
+# eubat:hasTemperatureHistogram, folded from EPCIS sensor readings by
+# scripts/reconstruct-batterypass-ready.ts): the state-of-charge histogram, and the temperature
+# histogram as the member of the environmental-condition histogram set. Bounds and values are
+# numbers, units the Registry's measurement units. Data elements of the industrial subgroup.
+CONSTRUCT {
+  ?r ?field ?h .
+  ?r bat:environmentalConditionHistogramSet ?set . ?set bat:environmentalConditionHistogram ?th .
+  ?out dppcom:binRangeUnit ?ru ; dppcom:binValueUnit ?vu ; dppcom:bin ?b ; dppcom:observedCharacteristic ?oc .
+  ?b dppcom:lowerBound ?lo ; dppcom:upperBound ?hi ; dppcom:binValue ?val .
+}
+WHERE {
+  GRAPH <urn:xw:roots> { ?r xw:spec "product/batteries/1.0.0" ; xw:spec ?sg } FILTER(CONTAINS(?sg, "/subgroup/ind/"))
+  VALUES (?ours ?kind) { (eubat:hasStateOfChargeHistogram "soc") (eubat:hasTemperatureHistogram "temp") }
+  GRAPH <urn:xw:in> {
+    ?r eubat:hasBatteryState ?a . ?a ?ours ?hist .
+    ?hist eubat:binRangeUnitCode ?ruc ; eubat:binValueUnitCode ?vuc ; eubat:hasBin ?bin .
+    ?bin eubat:binLowerBound ?l ; eubat:binUpperBound ?u ; eubat:binValue ?v .
+  }
+  ?rrow xw:unitCode ?rc ; xw:euUnit ?ru . FILTER(STR(?rc) = STR(?ruc))
+  ?vrow xw:unitCode ?vc ; xw:euUnit ?vu . FILTER(STR(?vc) = STR(?vuc))
+  BIND(xsd:double(STR(?l)) AS ?lo) BIND(xsd:double(STR(?u)) AS ?hi) BIND(xsd:double(STR(?v)) AS ?val)
+  # helper nodes (urn:xw:node:, blank in the output) from the passport, the kind and the lower bound;
+  # STR() of a blank node is an error, and a template blank node would be new in every solution
+  BIND(IRI(CONCAT("urn:xw:node:hist:", ENCODE_FOR_URI(STR(?r)), ":", ?kind)) AS ?h0)
+  BIND(IF(?kind = "soc", bat:stateOfChargeHistogram, ?nofield) AS ?field)
+  BIND(IF(?kind = "soc", ?h0, ?nosoc) AS ?h)
+  BIND(IF(?kind = "temp", IRI(CONCAT("urn:xw:node:histset:", ENCODE_FOR_URI(STR(?r)))), ?noset) AS ?set)
+  BIND(IF(?kind = "temp", ?h0, ?notemp) AS ?th)
+  BIND(?h0 AS ?out)
+  BIND(IF(?kind = "temp", obs:temperature, ?nooc) AS ?oc)
+  BIND(IRI(CONCAT("urn:xw:node:bin:", ENCODE_FOR_URI(STR(?r)), ":", ?kind, ":", STR(?lo))) AS ?b)
+}
