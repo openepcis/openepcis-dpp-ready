@@ -100,7 +100,12 @@ bat:batteryStatus   xw:codeNamespace "https://repository.product-passport.ec.eur
 [] xw:euField bat:remainingCapacity ; xw:ours <urn:xw:v:hasRemainingCapacity> ; xw:form xw:Quantity ; xw:subgroup true ; xw:forbiddenIn "product/batteries/subgroup/evb/1.0.0" .
 [] xw:euField bat:capacityFade ; xw:ours <urn:xw:v:hasCapacityFade> ; xw:form xw:Quantity ; xw:subgroup true .
 [] xw:euField bat:powerFade ; xw:ours <urn:xw:v:hasPowerFade> ; xw:form xw:Quantity ; xw:subgroup true .
-[] xw:euField bat:internalResistance ; xw:ours <urn:xw:v:hasInternalResistance> ; xw:form xw:Quantity ; xw:subgroup true .
+# Longlist v3.0 #71 / #73: internalResistance is the initial (beginning-of-life) resistance at battery level, a static
+# model value (Annex XIII (4a)); ohmicResistance is the present internal resistance of the individual battery
+# (Annex VII Part A (5), state of health). For a battery of one pack the battery-level initial value is the pack's;
+# it goes back only as internalPackResistance, so the one value is not stated twice.
+[] xw:euField bat:internalResistance ; xw:ours <urn:xw:v:hasInitialPackInternalResistance> ; xw:form xw:Quantity ; xw:via eubat:hasTechnicalSpecifications ; xw:subgroup true ; xw:lowerSkip true .
+[] xw:euField bat:ohmicResistance ; xw:ours <urn:xw:v:hasInternalResistance> ; xw:form xw:Quantity ; xw:subgroup true ; xw:forbiddenIn "product/batteries/subgroup/evb/1.0.0" .
 [] xw:euField bat:internalResistanceIncrease ; xw:ours <urn:xw:v:hasInternalResistanceIncrease> ; xw:form xw:Quantity ; xw:subgroup true .
 [] xw:euField bat:remainingRoundTripEfficiency ; xw:ours <urn:xw:v:hasRemainingRoundTripEfficiency> ; xw:form xw:Quantity ; xw:subgroup true ; xw:forbiddenIn "product/batteries/subgroup/evb/1.0.0" .
 [] xw:euField bat:roundTripEnergyEfficiencyFade ; xw:ours <urn:xw:v:hasRoundTripEfficiencyFade> ; xw:form xw:Quantity .

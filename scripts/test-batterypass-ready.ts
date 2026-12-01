@@ -103,8 +103,10 @@ if (rdoc) {
     x["oea:hasObservedParameter"]?.["@id"] === "eubat:TimeAboveTemperatureBoundary")?.["oea:hasMeasuredValue"]?.["gs1:value"];
   record("RECONSTRUCT: amperia-staxwall temperature alarm counts as 72 min above the boundary", tempAlarm === 72, String(tempAlarm));
   const missing = rec.export.findings[0].missing;
-  record("RECONSTRUCT: amperia-staxwall lacks only accident information and the cell resistance (sub-ohm)",
-    missing.length === 2 && missing.every((m) => /informationOnAccidents|ohmValueForBatteryCell/.test(m)), missing.join("; "));
+  // 2.0.1 types resistances as whole ohms: the Amperia pack (1.8 mOhm) and cell (0.25 mOhm) cannot be stated,
+  // so the whole container is missing; 3.0.0 has numbers (test-batterypass-ready-3.ts).
+  record("RECONSTRUCT: amperia-staxwall lacks only accident information and the sub-ohm resistances",
+    missing.length === 2 && missing.every((m) => /informationOnAccidents|initialInternalResistanceOfBatteryCellAndPackModuleRecommended|ohmValueForBatteryCell/.test(m)), missing.join("; "));
   record("RECONSTRUCT: amperia-staxwall lastUpdated is the latest event", rdoc.dppHeader?.lastUpdated === "2026-05-31T09:45:00Z",
     rdoc.dppHeader?.lastUpdated);
 }

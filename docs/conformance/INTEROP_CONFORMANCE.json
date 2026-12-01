@@ -397,8 +397,8 @@
           "missing": [],
           "form": [],
           "accepted": [
-            "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)",
-            "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)"
+            "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'initialInternalResistanceOfBatteryCellAndPackModuleRecommended' (initialInternalResistanceOfBatteryCellAndPackModuleRecommended)",
+            "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)"
           ]
         },
         {
@@ -409,8 +409,8 @@
           "missing": [],
           "form": [],
           "accepted": [
-            "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)",
-            "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)"
+            "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'initialInternalResistanceOfBatteryCellAndPackModuleRecommended' (initialInternalResistanceOfBatteryCellAndPackModuleRecommended)",
+            "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)"
           ]
         }
       ],
@@ -424,9 +424,7 @@
             "schema LMT_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)",
             "schema LMT_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)",
             "schema Other_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)",
-            "schema Other_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)",
-            "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)",
-            "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)"
+            "schema Other_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability/initialInternalResistanceOfBatteryCellAndPackModuleRecommended required: must have required property 'ohmValueForBatteryCell' (ohmValueForBatteryCell)"
           ]
         },
         {
@@ -441,6 +439,14 @@
             "schema Other_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)",
             "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)",
             "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'informationOnAccidents' (informationOnAccidents)"
+          ]
+        },
+        {
+          "match": "initialInternalResistanceOfBatteryCellAndPackModuleRecommended",
+          "reason": "Release 2.0.1 types the pack resistance as an integer number of ohms too; a pack's internal resistance is milliohms (Amperia: 1.8 mOhm), so neither pack nor cell value can be stated and the required container stays empty. Fixed in 3.0.0 (unitValueOhm, a number).",
+          "findings": [
+            "schema Stationary_Industrial_Above_2kWh_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'initialInternalResistanceOfBatteryCellAndPackModuleRecommended' (initialInternalResistanceOfBatteryCellAndPackModuleRecommended)",
+            "schema Stationary_Industrial_Above_2kWh_Feb27_2.0.1.json /batteryPassportData/performanceAndDurability required: must have required property 'initialInternalResistanceOfBatteryCellAndPackModuleRecommended' (initialInternalResistanceOfBatteryCellAndPackModuleRecommended)"
           ]
         }
       ]
@@ -513,31 +519,13 @@
           "file": "extensions/eu/battery/examples/amperia-staxwall-2024-000417.bpr-3.0.0.json",
           "role": "openepcis",
           "type": "x.bpr-3.0.0.stationary-industrial",
-          "verdict": "conforms",
+          "verdict": "valid",
           "missing": [],
           "form": [],
-          "accepted": [
-            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'remainingPowerCapability' (remainingPowerCapability)",
-            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'ohmicResistance' (ohmicResistance)"
-          ]
+          "accepted": []
         }
       ],
-      "accepted": [
-        {
-          "match": "ohmicResistance",
-          "reason": "Release 3.0.0 requires ohmicResistance for stationary batteries next to internalResistance; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess.",
-          "findings": [
-            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'ohmicResistance' (ohmicResistance)"
-          ]
-        },
-        {
-          "match": "remainingPowerCapability",
-          "reason": "Release 3.0.0 requires remainingPowerCapability for stationary batteries next to powerCapability; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess.",
-          "findings": [
-            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'remainingPowerCapability' (remainingPowerCapability)"
-          ]
-        }
-      ]
+      "accepted": []
     },
     {
       "target": "batterypass-samm",
