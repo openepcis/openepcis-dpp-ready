@@ -24,6 +24,7 @@ the publisher.
 |---|---|---|---|---|---|---|---|
 | BatteryPass-Ready upload format 1.3 (derived from the live GEFEG validator) | 1.3 | `retrieved 2026-06-17` | 5 | 0/0 | 6/6 | 6/6 | 0/0 |
 | BatteryPass-Ready data model | 2.0.1 | `64761a79bc287f2e0eb` | 10 | 2/2 | 10/10 | 2/8 | 0/2 |
+| BatteryPass-Ready data model | 3.0.0 | `7eca232baa59378946c` | 5 | 0/0 | 2/2 | 2/2 | 0/0 |
 | Battery Pass Consortium data model (SAMM) | 1.2 | `7f4091810d56ad4cd03` | 7 | 6/6 | 0/0 | 0/0 | 0/0 |
 | Catena-X battery pass aspect model (SAMM) | 6.1.0 | `46b4def77a831559bed` | 1 | 1/1 | 0/0 | 0/0 | 0/0 |
 | CIRPASS-2 Battery | 0.3.0 | `c8e584748cb8a9085ad` | 4 | 14/14 | 0/0 | 0/0 | 0/0 |
@@ -117,6 +118,41 @@ the publisher.
 
 - `/ohmValueForBatteryCell/`: Release 2.0.1 types the cell resistance as an integer number of ohms ($defs/ohmInteger); a cell's internal resistance is a fraction of an ohm (Amperia: 0.25 mOhm), so the only integer is 0, which would be false. (8 finding(s))
 - `/informationOnAccidents/`: Release 2.0.1 requires a document on accidents unconditionally; a battery that has had none has nothing to link (Regulation (EU) 2023/1542, Annex XIII 4: information on accidents where they occurred). (8 finding(s))
+
+## BatteryPass-Ready data model 3.0.0
+
+| | |
+|---|---|
+| Publisher | BatteryPass-Ready consortium (GEFEG) |
+| Release | 3.0.0 |
+| Pin | `7eca232baa59378946c6615aa540057ab7063754` |
+| Source | https://git.gefeg.com/bp/BatteryPassDataModel |
+| Licence | https://creativecommons.org/licenses/by/4.0/ |
+| Artifacts | vendor/batterypass-ready/3.0.0/MANIFEST.json (6 files, SHA-256 verified) |
+| Registry | extensions/common/interop/targets/batterypass-ready/3.0.0/target.json |
+| Crosswalk profile | none (hosted only; no conversion to or from this model yet) |
+
+### Validation types
+
+| Type | Checks | Artifacts |
+|---|---|---|
+| `x.bpr-3.0.0.ev` | JSON Schema | `EV_3.0.0.json` |
+| `x.bpr-3.0.0.lmt` | JSON Schema | `LMT_3.0.0.json` |
+| `x.bpr-3.0.0.industrial` | JSON Schema | `Industrial_registry_minimum_requirements_3.0.0.json` |
+| `x.bpr-3.0.0.stationary-industrial` | JSON Schema | `Industrial_registry_minimum_requirements_3.0.0.json`, `Industrial_stationary_specific_requirements_3.0.0.json` |
+| `x.bpr-3.0.0.other-industrial` | JSON Schema | `Industrial_registry_minimum_requirements_3.0.0.json`, `Industrial_other_specific_requirements_3.0.0.json` |
+
+### Documents
+
+| Document | From | Type | Verdict | Missing | Accepted |
+|---|---|---|---|---|---|
+| `amperia-staxwall-2024-000417.bpr-3.0.0.json` | openepcis | `industrial` | valid |  |  |
+| `amperia-staxwall-2024-000417.bpr-3.0.0.json` | openepcis | `stationary-industrial` | conforms |  | 2 |
+
+### Accepted deviations
+
+- `/ohmicResistance/`: Release 3.0.0 requires ohmicResistance for stationary batteries next to internalResistance; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess. (1 finding(s))
+- `/remainingPowerCapability/`: Release 3.0.0 requires remainingPowerCapability for stationary batteries next to powerCapability; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess. (1 finding(s))
 
 ## Battery Pass Consortium data model (SAMM) 1.2
 

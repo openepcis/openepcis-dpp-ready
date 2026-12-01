@@ -446,6 +446,100 @@
       ]
     },
     {
+      "target": "bpr",
+      "version": "3.0.0",
+      "title": "BatteryPass-Ready data model",
+      "publisher": "BatteryPass-Ready consortium (GEFEG)",
+      "pin": "7eca232baa59378946c6615aa540057ab7063754",
+      "source": "https://git.gefeg.com/bp/BatteryPassDataModel",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "provenance": "BatteryPass-Ready consortium (GEFEG), BatteryPass-Ready data model 3.0.0 (commit 7eca232b, https://git.gefeg.com/bp/BatteryPassDataModel)",
+      "artifactsVerified": true,
+      "types": [
+        {
+          "id": "x.bpr-3.0.0.ev",
+          "label": "BatteryPass-Ready data model 3.0.0, electric vehicle battery",
+          "shapes": [],
+          "schemas": [
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/EV_3.0.0.json"
+          ]
+        },
+        {
+          "id": "x.bpr-3.0.0.lmt",
+          "label": "BatteryPass-Ready data model 3.0.0, LMT battery",
+          "shapes": [],
+          "schemas": [
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/LMT_3.0.0.json"
+          ]
+        },
+        {
+          "id": "x.bpr-3.0.0.industrial",
+          "label": "BatteryPass-Ready data model 3.0.0, industrial battery, registry minimum requirements",
+          "shapes": [],
+          "schemas": [
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json"
+          ]
+        },
+        {
+          "id": "x.bpr-3.0.0.stationary-industrial",
+          "label": "BatteryPass-Ready data model 3.0.0, stationary industrial battery (registry minimum + stationary sub-category)",
+          "shapes": [],
+          "schemas": [
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json",
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_stationary_specific_requirements_3.0.0.json"
+          ]
+        },
+        {
+          "id": "x.bpr-3.0.0.other-industrial",
+          "label": "BatteryPass-Ready data model 3.0.0, other industrial battery (registry minimum + other sub-category)",
+          "shapes": [],
+          "schemas": [
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_registry_minimum_requirements_3.0.0.json",
+            "vendor/batterypass-ready/3.0.0/JSONSchemaFiles/Industrial_other_specific_requirements_3.0.0.json"
+          ]
+        }
+      ],
+      "documents": [
+        {
+          "file": "extensions/eu/battery/examples/amperia-staxwall-2024-000417.bpr-3.0.0.json",
+          "role": "openepcis",
+          "type": "x.bpr-3.0.0.industrial",
+          "verdict": "valid",
+          "missing": [],
+          "form": [],
+          "accepted": []
+        },
+        {
+          "file": "extensions/eu/battery/examples/amperia-staxwall-2024-000417.bpr-3.0.0.json",
+          "role": "openepcis",
+          "type": "x.bpr-3.0.0.stationary-industrial",
+          "verdict": "conforms",
+          "missing": [],
+          "form": [],
+          "accepted": [
+            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'remainingPowerCapability' (remainingPowerCapability)",
+            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'ohmicResistance' (ohmicResistance)"
+          ]
+        }
+      ],
+      "accepted": [
+        {
+          "match": "ohmicResistance",
+          "reason": "Release 3.0.0 requires ohmicResistance for stationary batteries next to internalResistance; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess.",
+          "findings": [
+            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'ohmicResistance' (ohmicResistance)"
+          ]
+        },
+        {
+          "match": "remainingPowerCapability",
+          "reason": "Release 3.0.0 requires remainingPowerCapability for stationary batteries next to powerCapability; the EU DPP Registry artefacts 1.0.0 do not define how the two differ, so OpenEPCIS maps no value to it rather than guess.",
+          "findings": [
+            "schema Industrial_stationary_specific_requirements_3.0.0.json / required: must have required property 'remainingPowerCapability' (remainingPowerCapability)"
+          ]
+        }
+      ]
+    },
+    {
       "target": "batterypass-samm",
       "version": "1.2",
       "title": "Battery Pass Consortium data model (SAMM)",
