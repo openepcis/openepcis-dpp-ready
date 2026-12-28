@@ -9,6 +9,12 @@ check:release` verifies that every place recording a version agrees.
 
 ## [Unreleased]
 
+### Added: `sha256` for documents (core)
+
+`sha256` maps onto `schema:sha256` in the core shortcut context, for the checksum the EU DPP
+Registry 2.0.0 asks for with every document (required for the battery declaration of
+conformity). See [`extensions/common/core/CHANGELOG.md`](extensions/common/core/CHANGELOG.md).
+
 ## [0.17.2] - 2026-12-01
 
 ### Fixed: power capability and internal resistance in the EU DPP, per BatteryPass-Ready Longlist v3.0

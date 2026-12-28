@@ -633,11 +633,19 @@ Reference external documents (reports, certificates, manuals) with metadata.
   "documentTitle": "ISO 14001 Environmental Management Certificate",
   "documentUrl": { "id": "https://example.com/certs/iso14001.pdf" },
   "mimeType": "application/pdf",
+  "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
   "languageCode": "en",
   "issueDate": "2024-01-15",
   "validUntil": "2027-01-14"
 }
 ```
+
+`sha256` (schema.org `schema:sha256`) is the SHA-256 of the document's bytes, in hexadecimal, as
+the operator computed it from the published file. The EU DPP Registry release 2.0.0 asks for a
+checksum with every document it lists (Annex XIII 1 (r) for the battery declaration of
+conformity: SPDX `checksum`), and a renderer must not compute one from a copy it fetched itself.
+The same term sits on the declaration of conformity (`hasEuDeclarationOfConformity`) next to
+its URL.
 
 ### Document Types
 - `DueDiligenceDocument`
