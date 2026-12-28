@@ -4,6 +4,13 @@ All notable changes to the DPP Core module will be documented in this file.
 
 ## [Unreleased]
 
+### Added: `sha256` for documents
+
+The shortcut context maps `sha256` onto schema.org `schema:sha256` (no new term of our own): the
+SHA-256 of a referenced document, in hexadecimal, as the operator computed it. The EU DPP
+Registry release 2.0.0 lists every document with a checksum; for the battery declaration of
+conformity (Annex XIII 1 (r)) it is required. The operational bundles are regenerated.
+
 ## [0.13.0] - 2026-11-11
 
 ### Breaking: life-cycle and circularity figures on `common/assessment`
